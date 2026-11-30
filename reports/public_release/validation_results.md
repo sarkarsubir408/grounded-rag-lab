@@ -2,7 +2,7 @@
 
 ## Scope and evidence
 
-This report records the current six-document public-release corpus, reviewed question set, fresh retrieval reports, separate abstention calibration, and automated test coverage. It distinguishes saved experiment outputs and automated checks from manual application testing.
+This report records retrieval experiments on the six-document public-release corpus, the separate abstention calibration, automated tests, live local Ollama inference, and manual application checks.
 
 ## Retrieval experiment run
 
@@ -50,21 +50,30 @@ These are two-question manual smoke checks per retrieval method, not a comprehen
 | Hybrid | C01 | Accepted; signal 0.6188, threshold 0.5587. Supporting evidence appeared at Rank 1. |
 | Hybrid | C06 | Abstained; signal 0.4742, threshold 0.5587. |
 
-No live OpenAI calls or generated answers were tested. In particular, the BM25 false accept records that the retrieval gate passed C06; it does not mean an answer was generated or judged correct. The BM25 false abstention records that the gate blocked C01 despite supporting evidence appearing in the retrieval preview.
+The November 16 checks covered retrieval only. The BM25 false accept records that the retrieval gate passed C06. The BM25 false abstention records that the gate blocked C01 despite supporting evidence appearing in the retrieval preview.
 
 ## Automated tests
 
-Command: `python -m pytest -q` using Python 3.11.4 from the public-release workspace.
+On November 30, 2026, the project owner ran `python -m pytest -q` on Windows 11 with Python 3.11.4. **77 tests passed in 18.36 seconds.** The suite covers retrieval, calibration, abstention, ingestion, citation ID validation, per-request authorization, and provider behavior. Automated generation tests use mocks.
 
-**Result after the documentation update: 41 passed in 9.66s.**
+The earlier public-release run recorded 41 tests passing in 9.66 seconds on Python 3.11.4. That run included the four calibration-loading regressions in `tests/test_calibration_loading.py`, which check the three method thresholds, fingerprint mismatch handling, retrieval in the uncalibrated state, and how a missing calibration file is handled.
 
-The four focused calibration-loading regression tests are in tests/test_calibration_loading.py. They check the public-release artifact and all three method thresholds, fingerprint mismatch behavior, safe uncalibrated pipeline behavior, and absence of historical-file fallback; all four passed as part of the 41-test suite. The full suite also covers retrieval, abstention, ingestion, citation validation, and mocked generation. Tests use mocked providers; they do not call OpenAI.
+## Live local Ollama inference (2026-11-30)
 
-## Manual and unverified behavior
+The project owner verified successful inference through the local Ollama REST API on Windows 11 using Ollama 0.40.19 and Qwen3 4B (`qwen3:4b`).
 
-- Comprehensive manual Streamlit UI validation has **not** been completed in this public-release workspace; only the smoke checks above were observed.
-- Live OpenAI answer generation and real provider failure behavior have not been tested; no live API calls were made.
-- The automated suite does not establish semantic citation support, answer correctness, contextual relevance, or faithfulness.
+## Manual end-to-end RAG validation (2026-11-30)
+
+In the same Windows 11 setup with Python 3.11.4, the owner authorized generation for the fixed-size chunking question. The retrieval signal of `0.6851` exceeded the abstention threshold of `0.5587`, so the app proceeded to generate the answer.
+
+> A fixed-size chunker can use words, characters, or tokens as measurement units [S1].
+
+The owner inspected `[S1]` and confirmed that the passage supports the answer. Resubmitting the same question without authorization returned `generation_disabled`, and retrieval remained available.
+
+## Validation limits
+
+- Manual answer and citation validation covers one question. Comprehensive Streamlit UI validation and systematic evaluation of answer correctness, contextual relevance, and faithfulness remain unverified.
+- Hosted OpenAI API inference remains unverified. Automated tests cover mocked provider failures.
 - PDF validation is limited to text-based PDFs; OCR and scanned documents are unsupported.
 - The in-memory index does not persist across restarts.
 

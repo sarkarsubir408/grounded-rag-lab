@@ -11,7 +11,7 @@ Grounded RAG Lab is a small, inspectable RAG retrieval study and Streamlit proto
 - **Abstention:** the Streamlit app loads reports/public_release/abstention_calibration.json. Its thresholds were selected from C01–C08 only and are provisional; they are retrieval signals, not confidence probabilities.
 - **Application:** TXT, Markdown, and text-based PDF ingestion, in-memory indexing, and dense/BM25/hybrid retrieval are implemented. The original stabilized Jupyter notebook is intentionally excluded: its saved outputs contain excerpts from the previous corpus and local runtime URLs. It remains in the original project; this public-release workspace contains no notebook or replacement notebook.
 
-The results are specific to this small corpus and reviewed dataset. They do not establish general retrieval performance or production readiness. Six manual Streamlit smoke checks were recorded on 2026-11-16: C01 and C06 for each of Dense, BM25, and Hybrid. They checked retrieval-gate outcomes and displayed signals and thresholds; supporting evidence ranks were noted where evidence appeared. This was not comprehensive UI validation; no generated answers or live API calls were tested. See the [validation report](reports/public_release/validation_results.md).
+The results are specific to this small corpus and reviewed dataset. Six manual Streamlit smoke checks on November 16, 2026 covered retrieval-gate outcomes for C01 and C06 across Dense, BM25, and Hybrid. The November 30 local generation check is recorded separately below. See the [validation report](reports/public_release/validation_results.md).
 
 ## Setup (Python 3.11)
 
@@ -62,11 +62,21 @@ The Ollama adapter enables Qwen3 thinking and returns only the final text from `
 
 Start Streamlit, build the bundled corpus index, and select Hybrid. For a local smoke check, enter “Which measurement units can a fixed-size chunker use to decide how much text to place in a chunk?”, check the selected provider's authorization box, and submit. Look for an `answered` status and inspect the cited passages. Submit again with the box unchecked to verify that a new request needs fresh authorization. To validate from the command line, see the [one-answer review workflow](docs/human_review.md).
 
-Automated tests use mocked generation. A local Ollama API smoke check with thinking enabled returned a clean final answer. Keep `.env` out of version control.
+Keep `.env` out of version control.
 
 ## Tests and validation
 
     python -m pytest -q
+
+The project owner recorded the following results on Windows 11 with Python 3.11.4 on November 30, 2026.
+
+- **Automated tests.** 77 passed in 18.36 seconds. Generation tests used mocks.
+- **Live local inference.** Ollama 0.40.19 with Qwen3 4B successfully generated a response through its local REST API.
+- **Manual end-to-end RAG check.** An authorized submission generated the answer below. The retrieval signal was `0.6851`, above the abstention threshold of `0.5587`. The owner checked `[S1]` and confirmed that the cited passage supports the answer. Resubmitting without authorization returned `generation_disabled` while retrieval remained available.
+
+> A fixed-size chunker can use words, characters, or tokens as measurement units [S1].
+
+The manual check covers one answer and its citation. Hosted OpenAI API inference and comprehensive answer quality remain unverified.
 
 The public-release validation record is in [reports/public_release/validation_results.md](reports/public_release/validation_results.md). Root-level reports outside `reports/public_release/` are local historical records, not active public-release workflows or current benchmark results, and are excluded from the recommended first-public-commit file list. `scripts/run_legacy_comparison.py`, `data/evaluation/legacy_ground_truth.json`, and `data/evaluation/legacy_historical_metrics.json` remain local archival material only; they depend on the removed baseline corpus or notebook and are excluded from the public-release file list.
 
