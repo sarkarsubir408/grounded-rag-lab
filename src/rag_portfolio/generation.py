@@ -1,8 +1,11 @@
 from __future__ import annotations
 
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
-from .config import Settings
+from .config import ConfigurationError, Settings
+
+if TYPE_CHECKING:
+    from .ollama_provider import OllamaProvider
 
 
 class GenerationError(RuntimeError):
@@ -51,3 +54,16 @@ class OpenAIResponsesProvider:
         if not isinstance(text, str) or not text.strip():
             raise GenerationError("The OpenAI response contained no text output.")
         return text.strip()
+
+
+def create_generation_provider(
+    settings: Settings, user_authorized_this_call: bool
+) -> OpenAIResponsesProvider | OllamaProvider:
+    if settings.generation_provider == "openai":
+        return OpenAIResponsesProvider.from_settings(settings, user_authorized_this_call)
+    if settings.generation_provider == "ollama":
+        settings.validate_generation_authorization(user_authorized_this_call)
+        from .ollama_provider import OllamaProvider
+
+        return OllamaProvider()
+    raise ConfigurationError("Set RAG_GENERATION_PROVIDER to openai or ollama.")

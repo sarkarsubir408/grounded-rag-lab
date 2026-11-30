@@ -16,8 +16,22 @@ Do not treat top-level historical reports as the active public-release calibrati
 
 ## Reviewing generated answers
 
-The optional [`scripts/run_one_answer_review.py`](../scripts/run_one_answer_review.py) command produces one answer for a held-out test question and appends a record to `reports/answer_review_records.jsonl`. It requires the explicit `--authorize-billable-call` flag, live API configuration, and a valid key; it can incur an API charge. The record includes empty human-rating fields for correctness, contextual relevance, and faithfulness to be completed after reading the answer and its evidence. The generated record is a local review artifact, not a benchmark result.
+The optional [`scripts/run_one_answer_review.py`](../scripts/run_one_answer_review.py) command reviews one held-out test question and appends a record to `reports/answer_review_records.jsonl`. Configure the provider in `.env` and set `RAG_ENABLE_LIVE_API=true` before running the matching command.
 
-No live OpenAI calls or generated answers have been tested in this public-release workspace. Automated generation tests use mocked providers. A citation ID resolving to a retrieved chunk confirms reference existence only; a reviewer must inspect the passage to judge whether it supports each answer claim.
+- OpenAI requires `OPENAI_MODEL`, `OPENAI_API_KEY`, and `--authorize-billable-call`. Usage may be billed.
+
+  ```sh
+  python scripts/run_one_answer_review.py --question-id T01 --authorize-billable-call
+  ```
+
+- Ollama requires `RAG_GENERATION_PROVIDER=ollama`, a local Ollama service with `qwen3:4b` available, and `--authorize-local-call`.
+
+  ```sh
+  python scripts/run_one_answer_review.py --question-id T01 --authorize-local-call
+  ```
+
+The record includes the configured model and empty human-rating fields for correctness, contextual relevance, and faithfulness. Read the answer and cited passages before completing the ratings. Keep the record as a local review artifact.
+
+Live generation remains unverified. Automated generation tests use mocks. A citation ID confirms that the cited chunk was retrieved. A reviewer must inspect the passage to judge whether it supports each answer claim.
 
 See the [public-release validation report](../reports/public_release/validation_results.md) for the six manual retrieval-gate smoke checks and the remaining unverified behavior.

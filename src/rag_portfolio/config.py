@@ -36,6 +36,7 @@ class Settings:
     embedding_model_revision: str = MODEL_REVISION
     rrf_constant: int = 60
     calibration_file: str = "reports/public_release/abstention_calibration.json"
+    generation_provider: str = "openai"
 
     @classmethod
     def from_environment(cls, load_env_file: bool = True) -> "Settings":
@@ -53,17 +54,21 @@ class Settings:
                 "ABSTENTION_CALIBRATION_FILE",
                 "reports/public_release/abstention_calibration.json",
             ),
+            generation_provider=os.getenv("RAG_GENERATION_PROVIDER", "openai").strip().lower(),
         )
 
-    def validate_live_call(self, user_authorized_this_call: bool) -> None:
+    def validate_generation_authorization(self, user_authorized_this_call: bool) -> None:
         if not self.live_api_enabled:
             raise LiveCallsDisabledError(
                 "Live API calls are disabled. Set RAG_ENABLE_LIVE_API=true to enable them."
             )
         if not user_authorized_this_call:
             raise ExplicitAuthorizationRequired(
-                "No request was sent. Authorize this individual billable API call first."
+                "No request was sent. Authorize this individual generation request first."
             )
+
+    def validate_live_call(self, user_authorized_this_call: bool) -> None:
+        self.validate_generation_authorization(user_authorized_this_call)
         if not self.openai_api_key:
             raise ConfigurationError("OPENAI_API_KEY is required when live calls are enabled.")
         if not self.openai_model:

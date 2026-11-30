@@ -9,10 +9,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from rag_portfolio.chunking import create_chunk_records
-from rag_portfolio.config import Settings
+from rag_portfolio.config import ConfigurationError, LiveCallsDisabledError, Settings
 from rag_portfolio.embeddings import load_embedding_model
 from rag_portfolio.evaluation import load_questions
-from rag_portfolio.generation import OpenAIResponsesProvider
+from rag_portfolio.generation import create_generation_provider
 from rag_portfolio.ingestion import load_documents_from_directory
 from rag_portfolio.pipeline import answer_question
 from rag_portfolio.retrieval import build_index
@@ -20,20 +20,32 @@ from rag_portfolio.retrieval import build_index
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Generate one answer for human review. This can incur an OpenAI API charge."
+        description="Generate one answer for human review. OpenAI usage can incur an API charge."
     )
     parser.add_argument("--question-id", required=True, help="One held-out test question ID, such as T01.")
-    parser.add_argument(
+    authorization = parser.add_mutually_exclusive_group()
+    authorization.add_argument(
         "--authorize-billable-call",
         action="store_true",
-        help="Explicitly authorize this one API call. The environment flag must also be enabled.",
+        help="Authorize one OpenAI API request. RAG_ENABLE_LIVE_API must also be enabled.",
+    )
+    authorization.add_argument(
+        "--authorize-local-call",
+        action="store_true",
+        help="Authorize one local Ollama request. RAG_ENABLE_LIVE_API must also be enabled.",
     )
     args = parser.parse_args()
-    if not args.authorize_billable_call:
-        parser.error("No API request was sent. Pass --authorize-billable-call to authorize one billable request.")
 
     settings = Settings.from_environment()
-    provider = OpenAIResponsesProvider.from_settings(settings, user_authorized_this_call=True)
+    if settings.generation_provider == "openai" and not args.authorize_billable_call:
+        parser.error("No API request was sent. Pass --authorize-billable-call to authorize one billable request.")
+    if settings.generation_provider == "ollama" and not args.authorize_local_call:
+        parser.error("No API request was sent. Pass --authorize-local-call to authorize one local Ollama request.")
+    try:
+        provider = create_generation_provider(settings, user_authorized_this_call=True)
+    except (ConfigurationError, LiveCallsDisabledError) as error:
+        parser.error(str(error))
+
     questions_payload = load_questions(PROJECT_ROOT / "data" / "evaluation" / "questions.json")
     question = next(
         (item for item in questions_payload["questions"] if item["id"] == args.question_id), None
@@ -62,7 +74,7 @@ def main() -> None:
         "reference_answer": question["reference_answer"],
         "gold_evidence": question["evidence"],
         "annotation_status": question["review_status"],
-        "model_name": settings.openai_model,
+        "model_name": provider.model,
         "answer_result": result.as_dict(),
         "review": {
             "correctness_rating_1_to_5": None,

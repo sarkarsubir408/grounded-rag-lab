@@ -1,6 +1,6 @@
 # Grounded RAG Lab
 
-Grounded RAG Lab is a small, inspectable RAG retrieval study and Streamlit prototype. This public-release version uses a six-document corpus, a reviewed 25-question evaluation set, and a separate retrieval-only benchmark. It includes an OpenAI Responses API adapter, but live generation has not been validated and remains disabled unless configured and authorized for an individual request.
+Grounded RAG Lab is a small, inspectable RAG retrieval study and Streamlit prototype. This public-release version uses a six-document corpus, a reviewed 25-question evaluation set, and a separate retrieval-only benchmark. It supports the OpenAI Responses API and local Ollama generation with Qwen3 4B. Generation is disabled by default and requires explicit authorization for each request.
 
 ## Project status
 
@@ -51,7 +51,14 @@ These values are method-specific retrieval signals, not probabilities. Eight val
 
 Choose the bundled corpus or upload TXT, Markdown, and text-based PDF documents, then build the in-memory index. Retrieval works without OpenAI credentials. For uploaded documents, answer generation remains blocked until a human-reviewed validation set for that corpus is calibrated.
 
-Live generation is disabled by default. To enable a billable request, configure an available model and OPENAI_API_KEY in your local .env, set RAG_ENABLE_LIVE_API=true, and authorize that individual submitted question in the UI. Authorization is tied to one question and consumed for one request. Tests use mocked providers only; no live OpenAI API call has been made. Do not commit .env or other environment files.
+### Enable generation
+
+- **OpenAI Responses API.** Keep `RAG_GENERATION_PROVIDER=openai` (the default), set `OPENAI_MODEL` and `OPENAI_API_KEY` in your local `.env`, and set `RAG_ENABLE_LIVE_API=true`. OpenAI usage may be billed.
+- **Local Ollama.** On the same machine and network namespace as the Python app, install Ollama, start `ollama serve` if the service is stopped, and run `ollama pull qwen3:4b`. Set `RAG_GENERATION_PROVIDER=ollama` and `RAG_ENABLE_LIVE_API=true` in your local `.env`. The app sends the question and retrieved passages only to `127.0.0.1:11434` for generation. Ollama needs no OpenAI credentials.
+
+Start Streamlit, build the bundled corpus index, and select Hybrid. For a local smoke check, enter “Which measurement units can a fixed-size chunker use to decide how much text to place in a chunk?”, check the selected provider's authorization box, and submit. Look for an `answered` status and inspect the cited passages. Submit again with the box unchecked to verify that a new request needs fresh authorization. To validate from the command line, see the [one-answer review workflow](docs/human_review.md).
+
+Automated tests use mocked generation. Live generation remains unverified. Keep `.env` out of version control.
 
 ## Tests and validation
 

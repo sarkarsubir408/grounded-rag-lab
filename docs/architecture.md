@@ -20,7 +20,7 @@ parse + provenance metadata ──► word chunker (100 words / 20 overlap in ap
                 matching validation threshold? ── no ──► show retrieval; abstain
                                          │ yes
                                          ▼
-              optional explicitly authorized OpenAI Responses call
+              optional authorized generation with OpenAI Responses or local Ollama
                                          ▼
                  source-ID existence validation + source links
 ```
@@ -53,7 +53,9 @@ Use at least two unique questions, include both answerability classes, and use v
 
 ## Generation boundary and citations
 
-`OpenAIResponsesProvider` is behind a provider protocol. It reads `OPENAI_API_KEY`, `OPENAI_MODEL`, and timeout from environment, calls the Responses API with `store=False`, and disables automatic retries. `RAG_ENABLE_LIVE_API` is false by default. When enabled, the query form submits authorization with its question; the callback binds consent to that question and clears the checkbox, and the app consumes the token before constructing a provider. Tests use fake providers. Retrieval and experiment commands make no LLM request.
+Both adapters implement the existing `GenerationProvider` protocol. The default `OpenAIResponsesProvider` uses `OPENAI_API_KEY`, `OPENAI_MODEL`, and `OPENAI_TIMEOUT_SECONDS` and sends a Responses request with `store=False`. Selecting `RAG_GENERATION_PROVIDER=ollama` uses `qwen3:4b` and a direct connection to `127.0.0.1:11434/api/chat`. The Ollama request is non-streaming, disables thinking, and sets a 120-second socket timeout and a 600-token output limit. Both adapters make one attempt without automatic retries or provider fallback.
+
+`RAG_ENABLE_LIVE_API` is false by default. When enabled, the query form submits consent for the selected provider with the question. The callback binds consent to that question and clears the checkbox. The app consumes consent before constructing the provider, and the retrieval gate determines whether the request is sent. Automated tests mock generation. Retrieval and experiment commands make no LLM request.
 
 The prompt marks document contents as untrusted data and asks for abstention when context is insufficient. A returned `[S#]` is checked against the IDs actually supplied in that request; the UI resolves it to a document, chunk ID, and PDF page where available. This verifies source-reference existence only. It does not prove that a claim follows from the cited text. Semantic support, correctness, relevance, and faithfulness need human review or a separately validated evaluator.
 
@@ -63,5 +65,5 @@ The prompt marks document contents as untrusted data and asks for abstention whe
 - Keys are never embedded in prompts, logs, source files, or review records.
 - API calls require configuration plus a visible one-call authorization; no hidden retry is configured.
 - The index is in memory and must be rebuilt after uploads or process restart.
-- Uploaded content is sent to the configured embedding model locally through Sentence Transformers; if generation is authorized, retrieved context is sent to OpenAI. Review your data handling obligations before using confidential documents.
+- Sentence Transformers embeds uploaded content locally. For an authorized generation request that passes the retrieval gate, the question and retrieved passages go to the OpenAI Responses API or the loopback Ollama server, depending on the configured provider.
 - This project has no authentication, multi-user isolation, persistent index, observability stack, rate limiting, OCR, or production deployment hardening.

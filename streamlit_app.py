@@ -10,11 +10,11 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from rag_portfolio.chunking import create_chunk_records
-from rag_portfolio.config import Settings
+from rag_portfolio.config import ConfigurationError, Settings
 from rag_portfolio.embeddings import load_embedding_model
 from rag_portfolio.calibration import load_calibration_thresholds
 from rag_portfolio.evaluation import CALIBRATION_TOP_K, calibrate_abstention_thresholds
-from rag_portfolio.generation import OpenAIResponsesProvider
+from rag_portfolio.generation import create_generation_provider
 from rag_portfolio.authorization import (
     AUTHORIZATION_CHECKBOX_KEY,
     capture_question_authorization,
@@ -162,11 +162,17 @@ else:
     )
 
 api_enabled = settings.live_api_enabled
-generation_available = api_enabled and bool(thresholds)
-if api_enabled and not thresholds:
+authorization_label = {
+    "openai": "I authorize one OpenAI API call for this submitted question. Provider usage may be billed.",
+    "ollama": "I authorize one local Ollama request for this submitted question.",
+}.get(settings.generation_provider)
+generation_available = api_enabled and bool(thresholds) and authorization_label is not None
+if not api_enabled:
+    st.info("Answer generation is disabled. Set RAG_ENABLE_LIVE_API=true, configure a provider, then authorize an individual request here.")
+elif authorization_label is None:
+    st.error("Set RAG_GENERATION_PROVIDER to openai or ollama.")
+elif not thresholds:
     st.info("Live generation is enabled in configuration but unavailable without calibration matching this corpus.")
-elif not api_enabled:
-    st.info("Live generation is disabled. Set RAG_ENABLE_LIVE_API=true, configure OPENAI_API_KEY and OPENAI_MODEL, then authorize an individual call here.")
 
 with st.form("query_form", clear_on_submit=False):
     question = st.text_input(
@@ -176,7 +182,7 @@ with st.form("query_form", clear_on_submit=False):
     )
     if generation_available:
         st.checkbox(
-            "I authorize one OpenAI API call for this submitted question. Provider usage may be billed.",
+            authorization_label,
             value=False,
             key=AUTHORIZATION_CHECKBOX_KEY,
         )
@@ -188,17 +194,19 @@ with st.form("query_form", clear_on_submit=False):
     )
 
 if run_query:
-    provider = create_authorized_provider(
-        st.session_state,
-        question,
-        lambda: OpenAIResponsesProvider.from_settings(
-            settings, user_authorized_this_call=True
-        ),
-    )
     if not question.strip():
         st.warning("Enter a question before retrieving documents.")
     else:
         try:
+            try:
+                provider = create_authorized_provider(
+                    st.session_state,
+                    question,
+                    lambda: create_generation_provider(settings, user_authorized_this_call=True),
+                )
+            except ConfigurationError as error:
+                st.error(str(error))
+                provider = None
             encoder = get_model(settings.embedding_model_name, settings.embedding_model_revision)
             result = answer_question(
                 question=question,
