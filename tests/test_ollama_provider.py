@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import sys
+from http.client import IncompleteRead
 from pathlib import Path
 from unittest.mock import MagicMock, Mock
 
@@ -48,7 +49,15 @@ def transport(monkeypatch):
     connection = MagicMock()
     response = connection.getresponse.return_value.__enter__.return_value
     response.status = 200
-    response.read.return_value = b'{"message":{"content":" Grounded answer [S1]. "}}'
+    response.read.return_value = json.dumps({
+        "done": True,
+        "done_reason": "stop",
+        "eval_count": 528,
+        "message": {
+            "content": " Grounded answer [S1]. ",
+            "thinking": "Private reasoning [S99].",
+        },
+    }).encode()
     connect = Mock(return_value=connection)
     monkeypatch.setattr(ollama_provider, "HTTPConnection", connect)
     return connect, connection, response
@@ -71,7 +80,7 @@ def test_ollama_uses_one_direct_loopback_request(transport, monkeypatch):
         "model": "qwen3:4b",
         "messages": [{"role": "user", "content": "grounded prompt"}],
         "stream": False,
-        "think": False,
+        "think": True,
         "options": {"num_predict": 600},
     }
     connection.close.assert_called_once()
@@ -85,10 +94,15 @@ def test_ollama_uses_one_direct_loopback_request(transport, monkeypatch):
         (302, b"private detail", None),
         (500, b"private detail", None),
         (200, b"private detail", None),
-        (200, b'{"message":{"content":" "}}', None),
-        (200, b'{"message":{"content":12}}', None),
+        (200, b'{"done":true,"done_reason":"stop","message":', None),
+        (200, b"\xff", None),
+        (200, b'{"done":true,"done_reason":"stop","message":{"content":" "}}', None),
+        (200, b'{"done":true,"done_reason":"stop","message":{"content":12}}', None),
     ],
-    ids=["connection", "timeout", "redirect", "http-error", "invalid-json", "blank", "wrong-type"],
+    ids=[
+        "connection", "timeout", "redirect", "http-error", "invalid-json", "partial-json",
+        "invalid-encoding", "blank", "wrong-type",
+    ],
 )
 def test_ollama_failures_are_safe_and_do_not_retry(transport, status, body, failure):
     connect, connection, response = transport
@@ -99,6 +113,43 @@ def test_ollama_failures_are_safe_and_do_not_retry(transport, status, body, fail
     with pytest.raises(GenerationError) as error:
         ollama_provider.OllamaProvider().generate("private prompt")
     assert "private" not in str(error.value)
+    connect.assert_called_once()
+    connection.request.assert_called_once()
+    connection.close.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "completion, diagnostic",
+    [
+        ({}, "did not complete"),
+        ({"done": True}, "did not complete"),
+        ({"done": False, "done_reason": "stop"}, "did not complete"),
+        ({"done": 1, "done_reason": "stop"}, "did not complete"),
+        ({"done": True, "done_reason": "private detail"}, "did not complete"),
+        ({"done": True, "done_reason": "length"}, "reached the output limit"),
+    ],
+)
+def test_ollama_requires_confirmed_completion_even_if_text_has_a_citation(transport, completion, diagnostic):
+    connect, connection, response = transport
+    response.read.return_value = json.dumps({
+        **completion, "message": {"content": "Partial answer [S1]."},
+    }).encode()
+
+    with pytest.raises(GenerationError, match=diagnostic) as error:
+        ollama_provider.OllamaProvider().generate("prompt")
+    assert "Partial answer" not in str(error.value)
+    assert "private detail" not in str(error.value)
+    connect.assert_called_once()
+    connection.request.assert_called_once()
+    connection.close.assert_called_once()
+
+
+def test_ollama_rejects_incomplete_http_body(transport):
+    connect, connection, response = transport
+    response.read.side_effect = IncompleteRead(response.read.return_value, 10)
+
+    with pytest.raises(GenerationError, match="request failed"):
+        ollama_provider.OllamaProvider().generate("prompt")
     connect.assert_called_once()
     connection.request.assert_called_once()
     connection.close.assert_called_once()
@@ -148,20 +199,23 @@ def assert_status(app, status):
 
 
 @pytest.mark.parametrize(
-    "content, status",
+    "content, done_reason, status",
     [
-        ("Grounded answer [S1].", "answered"),
-        ("Uncited answer.", "invalid_source_references"),
-        ("Unknown citation [S99].", "invalid_source_references"),
-        ("INSUFFICIENT_EVIDENCE", "model_abstained"),
-        ("", "generation_error"),
+        ("Grounded answer [S1].", "stop", "answered"),
+        ("Uncited answer.", "stop", "invalid_source_references"),
+        ("Unknown citation [S99].", "stop", "invalid_source_references"),
+        ("INSUFFICIENT_EVIDENCE", "stop", "model_abstained"),
+        ("", "stop", "generation_error"),
+        ("Partial answer [S1].", "length", "generation_error"),
     ],
 )
 def test_streamlit_validates_ollama_output_and_consumes_consent(
-    transport, monkeypatch, ollama_enabled, content, status
+    transport, monkeypatch, ollama_enabled, content, done_reason, status
 ):
     connect, _, response = transport
-    response.read.return_value = json.dumps({"message": {"content": content}}).encode()
+    response.read.return_value = json.dumps({
+        "done": True, "done_reason": done_reason, "message": {"content": content},
+    }).encode()
     app = start_app(monkeypatch)
 
     app.checkbox[0].check()
@@ -176,6 +230,8 @@ def test_streamlit_validates_ollama_output_and_consumes_consent(
     app.checkbox[0].check()
     submit(app, "Grounded question")
     assert_status(app, status)
+    if done_reason == "length":
+        assert all(content not in item.value for item in app.markdown)
     connect.assert_called_once()
     assert app.checkbox[0].value is False
 

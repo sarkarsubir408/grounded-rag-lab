@@ -17,7 +17,7 @@ class OllamaProvider:
             "model": self.model,
             "messages": [{"role": "user", "content": prompt}],
             "stream": False,
-            "think": False,
+            "think": True,
             "options": {"num_predict": 600},
         }).encode("utf-8")
 
@@ -33,10 +33,18 @@ class OllamaProvider:
                     payload = json.loads(response.read())
         except (OSError, HTTPException) as error:
             raise GenerationError("The local Ollama request failed. Check the Ollama server.") from error
-        except ValueError as error:
+        except (ValueError, RecursionError) as error:
             raise GenerationError("The local Ollama server returned an invalid response.") from error
 
-        message = payload.get("message") if isinstance(payload, dict) else None
+        if not isinstance(payload, dict) or payload.get("done") is not True:
+            raise GenerationError("The local Ollama response did not complete successfully.")
+        done_reason = payload.get("done_reason")
+        if done_reason == "length":
+            raise GenerationError("The local Ollama response reached the output limit before finishing.")
+        if done_reason != "stop":
+            raise GenerationError("The local Ollama response did not complete successfully.")
+
+        message = payload.get("message")
         content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str) or not content.strip():
             raise GenerationError("The local Ollama response contained no text output.")

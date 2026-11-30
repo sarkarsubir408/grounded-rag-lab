@@ -53,7 +53,7 @@ Use at least two unique questions, include both answerability classes, and use v
 
 ## Generation boundary and citations
 
-Both adapters implement the existing `GenerationProvider` protocol. The default `OpenAIResponsesProvider` uses `OPENAI_API_KEY`, `OPENAI_MODEL`, and `OPENAI_TIMEOUT_SECONDS` and sends a Responses request with `store=False`. Selecting `RAG_GENERATION_PROVIDER=ollama` uses `qwen3:4b` and a direct connection to `127.0.0.1:11434/api/chat`. The Ollama request is non-streaming, disables thinking, and sets a 120-second socket timeout and a 600-token output limit. Both adapters make one attempt without automatic retries or provider fallback.
+Both adapters implement the existing `GenerationProvider` protocol. The default `OpenAIResponsesProvider` uses `OPENAI_API_KEY`, `OPENAI_MODEL`, and `OPENAI_TIMEOUT_SECONDS` and sends a Responses request with `store=False`. Selecting `RAG_GENERATION_PROVIDER=ollama` uses `qwen3:4b` and a direct connection to `127.0.0.1:11434/api/chat`. The non-streaming request enables thinking and sets a 120-second socket timeout and a 600-token output limit. The adapter returns only nonempty `message.content` from a response with `done=true` and `done_reason=stop`. Malformed and truncated responses produce `generation_error`. Both adapters make one attempt without automatic retries or provider fallback.
 
 `RAG_ENABLE_LIVE_API` is false by default. When enabled, the query form submits consent for the selected provider with the question. The callback binds consent to that question and clears the checkbox. The app consumes consent before constructing the provider, and the retrieval gate determines whether the request is sent. Automated tests mock generation. Retrieval and experiment commands make no LLM request.
 

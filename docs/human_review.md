@@ -32,6 +32,6 @@ The optional [`scripts/run_one_answer_review.py`](../scripts/run_one_answer_revi
 
 The record includes the configured model and empty human-rating fields for correctness, contextual relevance, and faithfulness. Read the answer and cited passages before completing the ratings. Keep the record as a local review artifact.
 
-Live generation remains unverified. Automated generation tests use mocks. A citation ID confirms that the cited chunk was retrieved. A reviewer must inspect the passage to judge whether it supports each answer claim.
+Automated generation tests use mocks. A local Ollama API smoke check with thinking enabled returned a clean final answer. A citation ID confirms that the cited chunk was retrieved. A reviewer must inspect the passage to judge whether it supports each answer claim.
 
 See the [public-release validation report](../reports/public_release/validation_results.md) for the six manual retrieval-gate smoke checks and the remaining unverified behavior.

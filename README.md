@@ -45,6 +45,8 @@ The bundled calibration was freshly computed from validation questions C01–C08
 
 These values are method-specific retrieval signals, not probabilities. Eight validation questions are too few to establish reliable generalization. The app checks the artifact's corpus fingerprint, embedding configuration, chunking configuration, K, and RRF constant. If the configured artifact is missing or mismatched, the app reports an uncalibrated state, keeps retrieval available, and blocks answer generation; it does not silently fall back to the historical calibration file. See [calibration metadata](reports/public_release/calibration_metadata.json) and [validation results](reports/public_release/validation_results.md).
 
+Git checks out `data/corpus/*.md` with LF line endings on every platform to preserve the bundled corpus fingerprint. On Windows, run `git ls-files --eol -- data/corpus` to check the working-tree line endings. If a checkout made before this rule still shows `w/crlf`, a fresh clone of the updated branch will write those files with LF.
+
 ## Run the application
 
     streamlit run streamlit_app.py
@@ -56,9 +58,11 @@ Choose the bundled corpus or upload TXT, Markdown, and text-based PDF documents,
 - **OpenAI Responses API.** Keep `RAG_GENERATION_PROVIDER=openai` (the default), set `OPENAI_MODEL` and `OPENAI_API_KEY` in your local `.env`, and set `RAG_ENABLE_LIVE_API=true`. OpenAI usage may be billed.
 - **Local Ollama.** On the same machine and network namespace as the Python app, install Ollama, start `ollama serve` if the service is stopped, and run `ollama pull qwen3:4b`. Set `RAG_GENERATION_PROVIDER=ollama` and `RAG_ENABLE_LIVE_API=true` in your local `.env`. The app sends the question and retrieved passages only to `127.0.0.1:11434` for generation. Ollama needs no OpenAI credentials.
 
+The Ollama adapter enables Qwen3 thinking and returns only the final text from `message.content`. A response must finish with `done=true` and `done_reason=stop`. Malformed responses and answers cut short by the output limit are withheld.
+
 Start Streamlit, build the bundled corpus index, and select Hybrid. For a local smoke check, enter “Which measurement units can a fixed-size chunker use to decide how much text to place in a chunk?”, check the selected provider's authorization box, and submit. Look for an `answered` status and inspect the cited passages. Submit again with the box unchecked to verify that a new request needs fresh authorization. To validate from the command line, see the [one-answer review workflow](docs/human_review.md).
 
-Automated tests use mocked generation. Live generation remains unverified. Keep `.env` out of version control.
+Automated tests use mocked generation. A local Ollama API smoke check with thinking enabled returned a clean final answer. Keep `.env` out of version control.
 
 ## Tests and validation
 
