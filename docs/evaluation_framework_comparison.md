@@ -21,7 +21,10 @@ This record consolidates the surviving pilot evidence after the later
 - Windows x64 CPython 3.11 lock: 83 packages, hash-verified wheels,
   offline wheelhouse resolution. Live installer/Ollama path still
   requires execution on that host.
-- Six pilot inputs copied from the owner-approved Milestone 7 set;
+- The owner subsequently reported a Windows preflight failure with three
+  blocked `subprocess.Popen` events. The initiator and network intent remain
+  unknown. No live scoring was demonstrated.
+- Six pilot inputs copied from the owner-approved, AI-assisted Milestone 7 set;
   intended 16 local judge calls per path; frozen protocol with
   temperature 0, seed 714, counterbalanced review cards.
 - Decision on record at checkpoint: retain custom evaluator pending

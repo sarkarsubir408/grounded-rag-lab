@@ -47,10 +47,10 @@ def run_retrieval_only_experiments(
 
     for question in test_questions:
         if not isinstance(question.get("answerable"), bool):
-            raise ValueError(f"Question {question['id']} must have a boolean answerability label.")
+            raise ValueError(f"Question {question['id']} must have a boolean answerability label.")  # noqa: TRY004 - dataset content
         evidence = question.get("evidence")
         if not isinstance(evidence, list):
-            raise ValueError(f"Question {question['id']} must have an evidence list.")
+            raise ValueError(f"Question {question['id']} must have an evidence list.")  # noqa: TRY004 - dataset content
         if question["answerable"] and not evidence:
             raise ValueError(f"Answerable test question {question['id']} has no gold evidence.")
         if not question["answerable"] and evidence:

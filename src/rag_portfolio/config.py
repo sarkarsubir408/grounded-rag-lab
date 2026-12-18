@@ -30,22 +30,22 @@ def _as_bool(value: str | None, default: bool = False) -> bool:
     if normalized in {"0", "false", "no", "off", ""}:
         return False
     raise ConfigurationError(
-        f"Boolean setting must be true/false/yes/no/on/off/1/0, got {value!r}."
+        "Boolean setting RAG_ENABLE_LIVE_API must be true/false/yes/no/on/off/1/0."
     )
 
 
 def _as_float(name: str, value: str) -> float:
     try:
         return float(value)
-    except ValueError as exc:
-        raise ConfigurationError(f"{name} must be a number, got {value!r}.") from exc
+    except ValueError:
+        raise ConfigurationError(f"{name} must be a number.") from None
 
 
 def _as_int(name: str, value: str) -> int:
     try:
         return int(value)
-    except ValueError as exc:
-        raise ConfigurationError(f"{name} must be an integer, got {value!r}.") from exc
+    except ValueError:
+        raise ConfigurationError(f"{name} must be an integer.") from None
 
 
 @dataclass(frozen=True)

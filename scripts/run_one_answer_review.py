@@ -8,12 +8,13 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
+from rag_portfolio.calibration import load_calibration_thresholds
 from rag_portfolio.chunking import create_chunk_records
 from rag_portfolio.config import ConfigurationError, LiveCallsDisabledError, Settings
 from rag_portfolio.embeddings import load_embedding_model
 from rag_portfolio.evaluation import load_questions
 from rag_portfolio.generation import create_generation_provider
-from rag_portfolio.ingestion import load_documents_from_directory
+from rag_portfolio.ingestion import documents_fingerprint, load_documents_from_directory
 from rag_portfolio.pipeline import answer_question
 from rag_portfolio.retrieval import build_index
 
@@ -42,7 +43,7 @@ def main() -> None:
     if settings.generation_provider == "ollama" and not args.authorize_local_call:
         parser.error("No API request was sent. Pass --authorize-local-call to authorize one local Ollama request.")
     try:
-        provider = create_generation_provider(settings, user_authorized_this_call=True)
+        settings.validate_generation_authorization(user_authorized_this_call=True)
     except (ConfigurationError, LiveCallsDisabledError) as error:
         parser.error(str(error))
 
@@ -53,16 +54,25 @@ def main() -> None:
     if question is None or question["split"] != "test":
         parser.error("question-id must identify one question in the held-out test split.")
 
-    calibration = json.loads(
-        (PROJECT_ROOT / settings.calibration_file).read_text(encoding="utf-8")
-    )
-    thresholds = {
-        method: values["threshold"]
-        for method, values in calibration["retrievers"].items()
-    }
     documents = load_documents_from_directory(PROJECT_ROOT / "data" / "corpus")
+    thresholds, status = load_calibration_thresholds(
+        PROJECT_ROOT / settings.calibration_file,
+        corpus_fingerprint=documents_fingerprint(documents),
+        embedding_model=settings.embedding_model_name,
+        embedding_revision=settings.embedding_model_revision,
+        rrf_constant=settings.rrf_constant,
+        chunking_strategy=settings.chunking_strategy,
+    )
+    provider = None
+    if thresholds:
+        try:
+            provider = create_generation_provider(settings, user_authorized_this_call=True)
+        except (ConfigurationError, LiveCallsDisabledError) as error:
+            parser.error(str(error))
+    else:
+        print(f"Generation blocked: {status}", file=sys.stderr)
     model = load_embedding_model(settings.embedding_model_name, settings.embedding_model_revision)
-    records = create_chunk_records(documents, chunk_size=100, overlap=20)
+    records = create_chunk_records(documents, chunk_size=100, overlap=20, strategy=settings.chunking_strategy)
     index = build_index(records, model)
     result = answer_question(
         question["question"], index, model, method="hybrid", thresholds=thresholds,
@@ -74,7 +84,7 @@ def main() -> None:
         "reference_answer": question["reference_answer"],
         "gold_evidence": question["evidence"],
         "annotation_status": question["review_status"],
-        "model_name": provider.model,
+        "model_name": provider.model if provider else None,
         "answer_result": result.as_dict(),
         "review": {
             "correctness_rating_1_to_5": None,

@@ -38,6 +38,13 @@ def test_validation_run_rejects_test_split():
         run_validation_extended(_docs(), q)
 
 
+def test_missing_evidence_cannot_silently_leave_macro_average():
+    q = [{"id": "C", "question": "alpha?", "split": "validation",
+          "answerable": True, "evidence": []}]
+    with pytest.raises(ValueError, match="evidence"):
+        run_validation_extended(_docs(), q)
+
+
 def test_validation_run_and_abstention_in_sample():
     qs = [
         {"id": "C1", "split": "validation", "question": "alpha beta gamma?",

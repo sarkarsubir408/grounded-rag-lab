@@ -33,6 +33,7 @@ from typing import Any
 
 from .abstention import analyze_abstention, calibrate_threshold
 from .chunking import create_chunk_records
+from .evaluation import validate_question_identity
 from .models import SourceDocument
 from .validation_run import bm25_search
 
@@ -99,19 +100,19 @@ def run_recalibration_experiment(
                         ("held_out", held_out_questions)):
         if not split:
             raise ValueError(f"{name} split must not be empty")
-        if len({bool(q['answerable']) for q in split}) < 2:
+        if any(q.get("split", name) != name or not isinstance(q.get("answerable"), bool)
+               for q in split):
+            raise ValueError(f"Invalid split or answerability label in {name}")
+        if len({q['answerable'] for q in split}) < 2:
             raise ValueError(f"{name} split needs answerable and unanswerable questions")
-    cal_ids = {q["id"] for q in calibration_questions}
-    held_ids = {q["id"] for q in held_out_questions}
-    if cal_ids & held_ids:
-        raise ValueError("calibration and held-out splits must be disjoint")
+    validate_question_identity(calibration_questions + held_out_questions)
 
     cal_scores, cal_labels, cal_id_list = _signals(
         documents, calibration_questions, chunk_size, overlap, top_k)
+    recalibrated = calibrate_threshold(cal_scores, cal_labels)
     held_scores, held_labels, held_id_list = _signals(
         documents, held_out_questions, chunk_size, overlap, top_k)
 
-    recalibrated = calibrate_threshold(cal_scores, cal_labels)
     policies = {
         "no_cutoff": policy_outcomes(held_scores, held_labels, None, held_id_list),
         "original_threshold": policy_outcomes(

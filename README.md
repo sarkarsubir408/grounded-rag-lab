@@ -96,7 +96,8 @@ The project owner recorded the following results on Windows 11 with Python 3.11.
 
 The manual check covers one answer and its citation. Hosted OpenAI API inference and comprehensive answer quality remain unverified.
 
-The public-release validation record is in [reports/public_release/validation_results.md](reports/public_release/validation_results.md). Root-level reports outside `reports/public_release/` are local historical records, not active public-release workflows or current benchmark results, and are excluded from the recommended first-public-commit file list. `scripts/run_legacy_comparison.py`, `data/evaluation/legacy_ground_truth.json`, and `data/evaluation/legacy_historical_metrics.json` remain local archival material only; they depend on the removed baseline corpus or notebook and are excluded from the public-release file list.
+See the [public-release record](reports/public_release/validation_results.md).
+The dated JSON files directly under `reports/` contain separate validation and synthetic experiments.
 
 ## Project layout
 
@@ -112,19 +113,24 @@ The public-release validation record is in [reports/public_release/validation_re
     reports/                         Local historical records; exclude root-level files from public release
     docs/                            Architecture, provenance, experiments, and portfolio notes
 
-## Recovery baseline and M2 (18 December 2026)
+## Recovery and PR audit
 
-The later 146-test local checkpoint was lost; GitHub `main` (`ae5b45e`, 77
-tests) is the surviving baseline. Branch `feature/recovery-baseline-m2`
-confirms 77 tests before changes, 80 after M2, and 88 after the M1/M3 evaluation layer (evidence coverage + context metrics; draft labels pending owner human validation, not human-reviewed), 95 after M6/M7/M9 utilities (fixed-threshold abstention error analysis, lexical-baseline claim grounding — not semantic proof, retrieval component profiling), 107 after M4/M5/M10 (passage-range ownership with metadata-equivalence tests, opt-in sentence chunking with default unchanged, lexical reranker evaluation harness — not a cross-encoder, prompt-injection heuristic scanner and malformed-input tests), 122 after M8/M11/M12 (evaluation-framework decision record — custom evaluator retained, DeepEval pilot pending on Windows/Ollama host, RAGAS not integrated; opt-in index persistence with fingerprint validation and incremental add, default in-memory unchanged; configuration validation hardening and Linux setup docs), 126 after the live BM25-only validation-split extended-metrics run (synthetic generalisation fixture, not human-reviewed; preserved BM25 abstention threshold did not transfer to the fresh synthetic corpus), and 131 after the dense/hybrid validation run via optional fastembed ONNX MiniLM (same model family, revision not pinned; 100/20 K=5 dense/hybrid recall 1.0 on validation) plus per-collection abstention recalibration experiment A on a synthetic disjoint calibration/held-out fixture (recalibrated threshold recovered skipped answerable questions with no unsupported answers; not human-reviewed, not a benchmark), adds GitHub Actions CI
-(Python 3.11), a final audit (ruff clean in `src/` and `tests/`; four
-intentional findings remain in scripts/app, documented in HANDOFF), a
-[study guide](docs/study_guide.md) and [interview Q&A](docs/interview_qa.md)
-based only on implemented work, and fixes duplicate auto passage IDs across PDF pages
-(explicit IDs preserved; duplicate explicit IDs now rejected). See
-[reconciliation](docs/reconciliation_2026-12-18.md),
-[investigation register](docs/investigation_register.md), and
-[HANDOFF.md](HANDOFF.md). Benchmarks and abstention calibration are unchanged.
+This branch rebuilds work from `ae5b45e`. The original 146-test checkout remains missing.
+On Python 3.11, the audit reproduced 131 passes at `babd5fc` and 171 after fixes.
+See [HANDOFF](HANDOFF.md) for measured results, [investigations](docs/investigation_register.md)
+for remaining work and [Actions](https://github.com/sarkarsubir408/grounded-rag-lab/actions) for CI.
+
+- The CLI and app share calibration checks. Hybrid K=5, 100/20 fixed-word chunks and
+  the shipped thresholds remain the defaults. `RAG_CHUNKING_STRATEGY=sentence` requires
+  matching calibration for generation. The lexical reranker is an evaluation utility.
+- Explicit passage IDs are reserved across the document. Duplicate markers are rejected.
+  References to previously ambiguous PDFs require review and recalibration.
+- Required-fact examples are drafts awaiting human review. The claim evaluator
+  measures lexical overlap. The production validator checks source IDs only.
+- The optional local index uses an unsigned checksum. Load trusted files only.
+  The DeepEval pilot is still blocked before live scoring.
+
+See the [study guide](docs/study_guide.md) and [interview Q&A](docs/interview_qa.md).
 
 ## Licensing and provenance
 

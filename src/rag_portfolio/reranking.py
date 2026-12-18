@@ -63,6 +63,7 @@ def evaluate_reranking(
         raise ValueError("At least one evaluation case is required.")
     pool_recalls: list[float] = []
     candidate_failures = 0
+    ranking_failures = {k: 0 for k in k_values}
     before_rows, after_rows = [], []
     for query, hits, relevant_ids in cases:
         pool_ids = {h.chunk.chunk_id for h in hits}
@@ -72,9 +73,13 @@ def evaluate_reranking(
             if recall == 0.0:
                 candidate_failures += 1
         before_rows.append(retrieval_metrics(hits, relevant_ids, k_values))
-        after_rows.append(
-            retrieval_metrics(reranker(query, hits), relevant_ids, k_values)
-        )
+        reranked = list(reranker(query, hits))
+        if len(reranked) != len(pool_ids) or {h.chunk.chunk_id for h in reranked} != pool_ids:
+            raise ValueError("Reranking must preserve the candidate pool.")
+        for k in k_values:
+            if pool_ids & relevant_ids and not any(h.chunk.chunk_id in relevant_ids for h in reranked[:k]):
+                ranking_failures[k] += 1
+        after_rows.append(retrieval_metrics(reranked, relevant_ids, k_values))
 
     def macro(rows):
         keys = rows[0]
@@ -94,6 +99,7 @@ def evaluate_reranking(
             sum(pool_recalls) / len(pool_recalls) if pool_recalls else None
         ),
         "candidate_pool_failures": candidate_failures,
+        "ranking_failures_at_k": ranking_failures,
         "before": macro(before_rows),
         "after": macro(after_rows),
         "reranker": getattr(reranker, "__name__", "custom"),

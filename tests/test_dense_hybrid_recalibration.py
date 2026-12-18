@@ -70,6 +70,38 @@ def test_recalibration_requires_disjoint_splits():
         run_recalibration_experiment(_docs(), q, q, original_threshold=9.0)
 
 
+@pytest.mark.parametrize("bad", [
+    {"question": "  ALPHA   beta? "}, {"split": "calibration"}, {"answerable": "false"},
+])
+def test_disjoint_ids_alone_are_insufficient(bad):
+    cal = [{"id": "1", "question": "alpha beta?", "answerable": True},
+           {"id": "2", "question": "missing?", "answerable": False}]
+    held = [{"id": "3", "question": "rice?", "answerable": True, **bad},
+            {"id": "4", "question": "other?", "answerable": False}]
+    with pytest.raises(ValueError):
+        run_recalibration_experiment(_docs(), cal, held, original_threshold=9.0)
+
+
+def test_hybrid_signal_uses_five_even_when_reporting_only_at_one(monkeypatch):
+    from dataclasses import replace
+
+    from rag_portfolio import retrieval
+
+    original = retrieval.search
+    docs = [SourceDocument(str(i), "d.md", (TextSegment("p", "alpha rice"),)) for i in range(6)]
+
+    def fixed_scores(*args, **kwargs):
+        return [replace(h, dense_score=h.rank / 10) for h in original(*args, **kwargs)]
+
+    monkeypatch.setattr(retrieval, "search", fixed_scores)
+    q = {"id": "C", "split": "validation", "question": "alpha", "answerable": True,
+         "evidence": [{"doc_id": "0", "passage_id": "p"}]}
+    result = run_dense_hybrid_validation(docs, [q], _FakeEncoder(), methods=("hybrid",),
+                                         k_values=(1,), repeats=1, thresholds={"hybrid": 0.4})
+    assert result["abstention"]["hybrid"]["signals"]["C"] == 0.5
+    assert len(result["per_query"][0]["retrieved_chunk_ids"]) == 1
+
+
 def test_recalibration_fixture_experiment_a():
     fixture = json.loads(
         (ROOT / "data/evaluation/abstention_recalibration_synthetic.json").read_text())

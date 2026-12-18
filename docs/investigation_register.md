@@ -20,7 +20,19 @@ plus `feature/recovery-baseline-m2`. See
 | M9b | Embedding model/revision compatibility | Medium | Partial | Keep fingerprint invalidation; test model-change path |
 | M10 | No fresh-collection / prompt-injection / malformed-input suite | High | **Utilities implemented** (`robustness.py` heuristic injection scanner + fixture evaluation; malformed-input error tests); fresh synthetic diverse fixture evaluated (10 synthetic labelled Qs, not human-reviewed); human-reviewed independent collection still pending | Human-reviewed independent collection evaluation; scanner heuristic only |
 | M11 | In-memory index only | Conditional | **Opt-in persistence prototype** (`persistence.py`: manifest+embeddings.npy, no pickle, fingerprint + model/revision validation, incremental add encoding only new chunks; default in-memory unchanged, not wired into app) | Measure load vs rebuild at larger corpus before app integration; no vector DB/ANN until scale justifies |
-| M12 | No CI; README partly stale; ruff findings | Medium-High | Partial: CI added (workflow push blocked by permission), config validation hardening, README Linux+Windows setup, architecture doc, exact pins reviewed (no hash lockfile yet); final audit 18 Dec: ruff clean in src/tests, 4 intentional findings left (TRY004 x2 scripts, BLE001 x2 app UI boundary); study guide + interview Q&A added | Add workflow file manually/grant permission, verify CI green; hash lockfile in separate change |
+| M12 | CI, configuration and documentation | Medium-High | Python 3.11 local audit 131 → 171 passed, Ruff clean. See [Actions](https://github.com/sarkarsubir408/grounded-rag-lab/actions) for remote status. | Verify checks before merge. Consider a transitive dependency lock. |
+| ARCH-01 | Four zero-filled historical M3 files | Separate | Open, originals unavailable | Preserve originals if recovered. Do not infer missing values. |
+
+### PR #1 audit follow-up
+
+M2 reserves later explicit IDs and retains mixed-document positions. M3 counts
+unique chunk gains. M5 reports post-ranking misses by K separately from empty
+relevant pools. M6 validates question identity and session configuration and
+uses five results for the gate even with smaller reporting K. M7 counts distinct
+claim-source links. M9 measures whole-trial medians. M10 renders answers and
+passages as text and rejects incomplete OpenAI output. M11 rejects changed
+vector dtype and malformed records. The checksum cannot authenticate an index.
+M1 examples remain drafts. No held-out selection or calibration updates.
 
 Dependencies: M1 labels → M3/M5/M6/M7 metrics; M2 provenance before
 relabelling; chunking/reranker/embedding changes invalidate M6 calibration;

@@ -25,14 +25,17 @@ def retrieval_metrics(
     hit_ids = [hit.chunk.chunk_id for hit in hits]
     for k in k_values:
         selected = hit_ids[:k]
-        found = [chunk_id for chunk_id in selected if chunk_id in relevant_ids]
+        # Duplicates consume a rank but earn no additional gain.
+        found = {}
+        for rank, chunk_id in enumerate(selected, 1):
+            if chunk_id in relevant_ids:
+                found.setdefault(chunk_id, rank)
         denominator = max(1, len(selected))
         result[f"precision@{k}"] = len(found) / denominator
-        result[f"recall@{k}"] = len(set(found)) / len(relevant_ids)
+        result[f"recall@{k}"] = len(found) / len(relevant_ids)
         result[f"hit_rate@{k}"] = float(bool(found))
-        reciprocal_rank = next((1.0 / rank for rank, chunk_id in enumerate(selected, 1) if chunk_id in relevant_ids), 0.0)
-        result[f"mrr@{k}"] = reciprocal_rank
-        dcg = sum(1.0 / math.log2(rank + 1) for rank, chunk_id in enumerate(selected, 1) if chunk_id in relevant_ids)
+        result[f"mrr@{k}"] = 1.0 / min(found.values()) if found else 0.0
+        dcg = sum(1.0 / math.log2(rank + 1) for rank in found.values())
         ideal_hits = min(len(relevant_ids), k)
         idcg = sum(1.0 / math.log2(rank + 1) for rank in range(1, ideal_hits + 1))
         result[f"ndcg@{k}"] = dcg / idcg if idcg else 0.0

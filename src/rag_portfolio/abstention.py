@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 
 from .models import RetrievalHit
@@ -44,6 +45,8 @@ def calibrate_threshold(scores: Sequence[float], answerable: Sequence[bool]) -> 
         raise ValueError("Threshold calibration needs paired validation scores and labels.")
     if len(set(answerable)) < 2:
         raise ValueError("Validation labels must include both answerable and unanswerable queries.")
+    if not all(math.isfinite(s) for s in scores):
+        raise ValueError("Calibration scores must be finite.")
     candidates = sorted({float(score) for score in scores})
     candidates = [candidates[0] - 1e-9, *candidates, candidates[-1] + 1e-9]
     evaluations = []
@@ -62,7 +65,7 @@ def calibrate_threshold(scores: Sequence[float], answerable: Sequence[bool]) -> 
 
 
 def is_sufficient(signal: float, threshold: float) -> bool:
-    return signal >= threshold
+    return math.isfinite(signal) and math.isfinite(threshold) and signal >= threshold
 
 
 def analyze_abstention(
@@ -103,9 +106,9 @@ def analyze_abstention(
         "false_abstain_count": len(false_abstains),
         "false_abstain_rate": len(false_abstains) / n_answerable if n_answerable else None,
         "false_abstain_case_ids": false_abstains,
-        "balanced_accuracy": metrics["balanced_accuracy"],
+        "balanced_accuracy": metrics["balanced_accuracy"] if n_answerable and n_unanswerable else None,
         "precision": metrics["precision"],
-        "recall": metrics["recall"],
-        "specificity": metrics["specificity"],
+        "recall": metrics["recall"] if n_answerable else None,
+        "specificity": metrics["specificity"] if n_unanswerable else None,
         "note": "fixed-threshold analysis only; calibration artifacts unchanged",
     }

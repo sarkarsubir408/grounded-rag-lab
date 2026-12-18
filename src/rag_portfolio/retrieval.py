@@ -125,8 +125,9 @@ def profile_search_components(
     if repeats <= 0:
         raise ValueError("repeats must be positive")
     timings: dict[str, list[float]] = {"encode": [], "dense": [], "bm25": [], "rank": []}
+    totals = []
     for _ in range(repeats):
-        start = time.perf_counter()
+        trial_start = start = time.perf_counter()
         query_vector = encode_texts(model, [query])
         timings["encode"].append(time.perf_counter() - start)
         start = time.perf_counter()
@@ -138,7 +139,9 @@ def profile_search_components(
         start = time.perf_counter()
         _rank(dense_scores, index.records)
         _rank(bm25_scores, index.records)
-        timings["rank"].append(time.perf_counter() - start)
+        end = time.perf_counter()
+        timings["rank"].append(end - start)
+        totals.append(end - trial_start)
     result = {f"{name}_median_s": statistics.median(values) for name, values in timings.items()}
-    result["total_median_s"] = sum(result.values())
+    result["total_median_s"] = statistics.median(totals)
     return result

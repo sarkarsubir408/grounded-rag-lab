@@ -1,5 +1,42 @@
 # HANDOFF
 
+## PR #1 audit after the recovery increments
+
+Audited `babd5fc94d1878037e10195ed6403de3b3b48cc0` in a fresh Linux Python
+3.11.18 environment with all requirements and CPU PyTorch. The full suite
+passed 131 tests in 6.05 s and 171 in 3.69 s after fixes.
+Earlier sections below are historical snapshots, including CI limitations.
+Check [Actions](https://github.com/sarkarsubir408/grounded-rag-lab/actions)
+for remote runs. The lost 146-test checkpoint remains separate.
+
+Both fastembed 0.10.0 (ONNX export `d13954661f83248295ba75c1ed411eef3b7b936e`
+at audit time) and sentence-transformers 6.3.0 (pinned revision
+`1110a243fdf4706b3f48f1d95db1a4f5529b4d41`) reproduced all 256 archived
+ordered validation rows across 4 chunk settings, 2 methods, 8 questions and
+4 K values. The runtimes can still differ. With the pinned encoder C03 scored
+0.5586917996 against 0.5586917400, close enough that numerical variation matters.
+
+| Validation, 100/20 K=5 | Recall | MRR | nDCG |
+|---|---:|---:|---:|
+| Dense | 1.000 | 1.000 | 0.987 |
+| Hybrid | 1.000 | 0.917 | 0.921 |
+| BM25 | 0.917 | 0.867 | 0.835 |
+
+These are chunk-level macro averages over six answerable validation questions.
+The eight validation questions also supplied the original thresholds. The
+synthetic experiment replay matched the saved object exactly. Calibration on
+RC01–12 yielded 5.013994 against 9.107470 transferred. Of 12 RH cases, no
+cutoff admitted 12 (4 unanswerable), transfer admitted 4 (0 unanswerable)
+and recalibration admitted 8 (0 unanswerable). No answers were generated.
+IDs and normalized texts are disjoint within each split pair. Semantic
+independence is unproven. Data, reports and production thresholds are unchanged.
+
+CLI and Streamlit share calibration validation. Older calibration without a
+strategy applies only to fixed-word chunks. See the investigation register
+for other fixes. Synthetic ownership list sizes reproduced at 80,560 and
+1,200 bytes, excluding referenced objects and working memory.
+Generation tests use mocks. Draft evidence examples await human validation.
+
 ## 18 December 2026 — Recovery baseline + M2 (branch `feature/recovery-baseline-m2`)
 
 - Baseline: `main` `ae5b45e`, **77 tests passed** before changes

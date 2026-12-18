@@ -5,7 +5,8 @@ This module only runs when a caller explicitly saves/loads an index.
 
 Format: a directory containing ``manifest.json`` (chunk metadata,
 embedding model name/revision, fingerprint) and ``embeddings.npy``.
-No pickle is used, so loading never executes arbitrary code. The
+Pickle is disabled. Only load trusted local directories, since a writer
+can replace both the data and the accompanying checksum. The
 fingerprint covers chunk metadata, embedding shape/dtype/bytes and the
 embedding model identity; a mismatch on load is a hard error, mirroring
 the calibration fingerprint gate. BM25 is rebuilt from chunk text on
@@ -83,7 +84,7 @@ def save_index(
         ),
         "records": [_record_dict(record) for record in index.records],
     }
-    np.save(path / EMBEDDINGS_NAME, embeddings)
+    np.save(path / EMBEDDINGS_NAME, embeddings, allow_pickle=False)
     (path / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return path
 
@@ -100,8 +101,10 @@ def load_index(
         raise IndexPersistenceError(f"Saved index is incomplete: {path}")
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         raise IndexPersistenceError(f"Saved index manifest is unreadable: {exc}") from exc
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("records"), list):
+        raise IndexPersistenceError("Saved index manifest must contain a list of records.")
     if manifest.get("format_version") != FORMAT_VERSION:
         raise IndexPersistenceError(
             f"Unsupported index format version: {manifest.get('format_version')!r}"
@@ -121,22 +124,34 @@ def load_index(
                 document_id=item["document_id"],
                 document_name=item["document_name"],
                 source_url=item["source_url"],
-                chunk_index=int(item["chunk_index"]),
+                chunk_index=item["chunk_index"],
                 text=item["text"],
                 passage_ids=tuple(item["passage_ids"]),
-                page_numbers=tuple(int(page) for page in item["page_numbers"]),
+                page_numbers=tuple(item["page_numbers"]),
             )
             for item in manifest["records"]
         )
-        embeddings = np.load(embeddings_path)
-    except (KeyError, TypeError, ValueError, OSError) as exc:
+        with embeddings_path.open("rb") as handle:
+            embeddings = np.lib.format.read_array(handle, allow_pickle=False)
+    except (KeyError, TypeError, ValueError, OSError, EOFError, OverflowError) as exc:
         raise IndexPersistenceError(f"Saved index contents are malformed: {exc}") from exc
     if not records:
         raise IndexPersistenceError("Saved index contains no chunks.")
+    for record, raw in zip(records, manifest["records"]):
+        if (raw != _record_dict(record)
+                or not all(isinstance(s, str) and s for s in (
+                    record.chunk_id, record.document_id, record.document_name,
+                    record.text, *record.passage_ids))
+                or (record.source_url is not None and not isinstance(record.source_url, str))
+                or type(record.chunk_index) is not int or record.chunk_index < 0
+                or any(type(page) is not int or page < 1 for page in record.page_numbers)):
+            raise IndexPersistenceError("Invalid saved record metadata.")
     ids = [record.chunk_id for record in records]
     if len(ids) != len(set(ids)):
         raise IndexPersistenceError("Saved index chunk IDs are not unique.")
-    if embeddings.ndim != 2 or embeddings.shape[0] != len(records):
+    if embeddings.dtype != np.float32:
+        raise IndexPersistenceError("Expected float32 embeddings.")
+    if embeddings.ndim != 2 or embeddings.shape[0] != len(records) or not embeddings.shape[1]:
         raise IndexPersistenceError("Saved embeddings do not match the chunk metadata.")
     if list(embeddings.shape) != manifest.get("embedding_shape"):
         raise IndexPersistenceError("Saved embedding shape does not match the manifest.")
@@ -144,7 +159,7 @@ def load_index(
         raise IndexPersistenceError("Saved embeddings contain non-finite values.")
     actual = index_fingerprint(
         records,
-        np.asarray(embeddings, dtype=np.float32),
+        embeddings,
         expected_embedding_model_name,
         expected_embedding_model_revision,
     )

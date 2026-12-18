@@ -24,7 +24,10 @@ ran.
 - Benchmarks, abstention calibration artifacts, and held-out data untouched.
   No tuning against the held-out set.
 
-## Milestone status vs surviving code
+## Historical milestone status at the initial M2 increment
+
+For subsequent changes, see the [register](investigation_register.md)
+and the [audit handoff](../HANDOFF.md). The CI file was absent at `babd5fc`.
 
 | # | Milestone | Status |
 |---|-----------|--------|

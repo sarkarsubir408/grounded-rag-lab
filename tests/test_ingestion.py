@@ -170,3 +170,20 @@ Auto evidence paragraph.
     ids = [segment.passage_id for segment in document.segments]
     assert ids[0] == "mix_doc:p0002"
     assert len(set(ids)) == len(ids)
+
+
+def test_later_explicit_id_reserved_before_numbering():
+    text = b"---\ndoc_id: d\n---\nAuto\n\n<!-- passage_id: d:p0001 -->\n# Title\nBody"
+    segments = parse_document("d.md", text).segments
+    assert [s.passage_id for s in segments] == ["d:p0002", "d:p0001"]
+    assert segments[-1].text == "Title Body"
+
+
+def test_mixed_markers_keep_original_segment_positions():
+    text = b"---\ndoc_id: d\n---\n<!-- passage_id: custom -->\nFirst\n\nSecond"
+    assert [s.passage_id for s in parse_document("d.md", text).segments] == ["custom", "d:p0002"]
+
+
+def test_empty_explicit_marker_cannot_disappear():
+    with pytest.raises(DocumentIngestionError, match="without text"):
+        parse_document("d.md", b"Body\n<!-- passage_id: empty -->")

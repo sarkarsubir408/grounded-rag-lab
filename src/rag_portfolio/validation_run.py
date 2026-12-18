@@ -1,13 +1,6 @@
 from __future__ import annotations
 
-"""Live validation-split extended metrics, BM25-only path.
-
-Dense/hybrid require sentence-transformers/torch, which is not installed in
-the local recovery venv (full install previously hit a torch disk error).
-This module therefore runs BM25 only and labels dense fields unavailable
-(NaN score, rank 0) rather than fabricating dense/hybrid numbers.
-Validation questions only; held-out test split is never read for tuning.
-"""
+"""Separate validation runners for BM25 and encoder-backed dense/hybrid rankings."""
 
 import statistics
 import time
@@ -19,7 +12,11 @@ from rank_bm25 import BM25Okapi
 
 from .abstention import analyze_abstention
 from .chunking import create_chunk_records
-from .evaluation import CHUNK_CONFIGURATIONS, relevant_chunks_for_question
+from .evaluation import (
+    CHUNK_CONFIGURATIONS,
+    relevant_chunks_for_question,
+    validate_question_identity,
+)
 from .metrics import context_metrics, macro_average, retrieval_metrics
 from .models import ChunkRecord, RetrievalHit, SourceDocument
 from .retrieval import tokenize
@@ -65,6 +62,17 @@ def _timed_search(query, records, top_k, repeats=5):
     }
 
 
+def _check_validation(questions, k_values):
+    if not questions or any(q.get("split") != "validation" for q in questions):
+        raise ValueError("validation run requires validation-split questions only")
+    validate_question_identity(questions)
+    if not k_values or any(k <= 0 for k in k_values):
+        raise ValueError("k_values must contain positive values")
+    for q in questions:
+        if q.get("answerable") is not bool(q.get("evidence")):
+            raise ValueError("Validation answerability must match the evidence labels.")
+
+
 def run_validation_extended(
     documents: list[SourceDocument],
     questions: list[dict[str, Any]],
@@ -73,11 +81,8 @@ def run_validation_extended(
     bm25_threshold: float | None = None,
 ) -> dict[str, Any]:
     """Extended metrics on validation split only, BM25 only."""
-    if not questions or any(q.get("split") != "validation" for q in questions):
-        raise ValueError("validation run requires validation-split questions only")
-    if any(k <= 0 for k in k_values):
-        raise ValueError("k_values must be positive")
-    max_k = max(k_values)
+    _check_validation(questions, k_values)
+    max_k = max(5, max(k_values))
     summaries, per_query = [], []
     abstention = None
     for chunk_size, overlap in CHUNK_CONFIGURATIONS:
@@ -127,7 +132,7 @@ def run_validation_extended(
             }
     return {
         "method": "bm25_only",
-        "dense_hybrid": "not run: sentence-transformers/torch not installed in local venv",
+        "dense_hybrid": "evaluated separately by the dense/hybrid runner",
         "split": "validation only (C01-C08); held-out test not used",
         "k_values": list(k_values),
         "summary": summaries, "per_query": per_query, "abstention_bm25": abstention,
@@ -222,11 +227,10 @@ def run_dense_hybrid_validation(
     from .abstention import abstention_signal
     from .retrieval import build_index, search
 
-    if not questions or any(q.get("split") != "validation" for q in questions):
-        raise ValueError("dense/hybrid run requires validation-split questions only")
+    _check_validation(questions, k_values)
     if any(m not in ("dense", "hybrid") for m in methods):
         raise ValueError("methods must be dense and/or hybrid")
-    max_k = max(k_values)
+    max_k = max(5, max(k_values))
     summaries, per_query, abstention = [], [], {}
     index_build = {}
     for chunk_size, overlap in CHUNK_CONFIGURATIONS:

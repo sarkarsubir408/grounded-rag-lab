@@ -14,7 +14,7 @@ from rag_portfolio.authorization import (
     capture_question_authorization,
     create_authorized_provider,
 )
-from rag_portfolio.calibration import load_calibration_thresholds
+from rag_portfolio.calibration import load_calibration_thresholds, validate_calibration
 from rag_portfolio.chunking import create_chunk_records
 from rag_portfolio.config import ConfigurationError, Settings
 from rag_portfolio.embeddings import load_embedding_model
@@ -45,15 +45,19 @@ def _capture_live_authorization(generation_enabled: bool) -> None:
     capture_question_authorization(st.session_state, generation_enabled)
 
 
-def load_thresholds(corpus_signature: str) -> tuple[dict[str, float], str]:
-    path = PROJECT_ROOT / settings.calibration_file
-    return load_calibration_thresholds(
-        path,
-        corpus_fingerprint=corpus_signature,
-        embedding_model=settings.embedding_model_name,
-        embedding_revision=settings.embedding_model_revision,
-        rrf_constant=settings.rrf_constant,
-    )
+def load_thresholds(signature: str) -> tuple[dict[str, float], str]:
+    options = {
+        "corpus_fingerprint": signature,
+        "embedding_model": settings.embedding_model_name,
+        "embedding_revision": settings.embedding_model_revision,
+        "rrf_constant": settings.rrf_constant,
+        "chunking_strategy": settings.chunking_strategy,
+    }
+    if corpus_mode == "Upload documents":
+        custom = st.session_state.get("upload_calibration", {})
+        if custom.get("corpus_fingerprint") == signature:
+            return validate_calibration(custom["payload"], **options)
+    return load_calibration_thresholds(PROJECT_ROOT / settings.calibration_file, **options)
 
 
 st.subheader("1. Choose documents")
@@ -87,26 +91,28 @@ try:
         ) if uploaded_files else []
 except (DocumentIngestionError, OSError) as error:
     active_documents = []
-    st.error(str(error))
+    st.text(str(error))
 
 active_signature = documents_fingerprint(active_documents) if active_documents else ""
+index_signature = (active_signature, settings.embedding_model_name,
+                   settings.embedding_model_revision, settings.chunking_strategy)
 if active_documents:
-    st.info(f"Ready to index {len(active_documents)} document(s). The index uses the baseline 100-word / 20-word-overlap chunker.")
+    st.info(f"Ready to index {len(active_documents)} document(s). Strategy: {settings.chunking_strategy}, 100 words / up to 20 words overlap.")
 
 if st.button("Build or refresh index", type="primary", disabled=not active_documents):
     try:
         encoder = get_model(settings.embedding_model_name, settings.embedding_model_revision)
-        chunks = create_chunk_records(active_documents, chunk_size=100, overlap=20)
+        chunks = create_chunk_records(active_documents, 100, 20, strategy=settings.chunking_strategy)
         index = build_index(chunks, encoder)
         st.session_state["rag_index"] = index
-        st.session_state["rag_index_signature"] = active_signature
+        st.session_state["rag_index_signature"] = index_signature
         st.session_state["rag_document_count"] = len(active_documents)
         st.success(f"Indexed {len(active_documents)} document(s) into {len(chunks)} chunks.")
-    except Exception as error:
-        st.error(f"Indexing failed: {error}")
+    except Exception:  # noqa: BLE001 - UI boundary, never expose provider details
+        st.error("Indexing failed. Check document content and the configured embedding model.")
 
 index = st.session_state.get("rag_index")
-index_is_current = index is not None and st.session_state.get("rag_index_signature") == active_signature
+index_is_current = index is not None and st.session_state.get("rag_index_signature") == index_signature
 if index is not None and not index_is_current:
     st.warning("The selected documents differ from the current index. Rebuild the index before querying.")
 
@@ -118,18 +124,20 @@ st.caption(
     "the slider changes only the separate retrieval preview."
 )
 
-if uploaded_validation is not None and active_documents:
+if corpus_mode == "Upload documents" and uploaded_validation is not None and active_documents:
     try:
         validation_payload = json.loads(uploaded_validation.getvalue().decode("utf-8"))
         validation_questions = validation_payload["questions"]
-        if not validation_questions or any(
-            item.get("review_status") != "human-reviewed" for item in validation_questions
+        if not isinstance(validation_questions, list) or not validation_questions or any(
+            not isinstance(item, dict) or item.get("review_status") != "human-reviewed"
+            for item in validation_questions
         ):
             raise ValueError("Every calibration item must have review_status set to 'human-reviewed'.")
         if st.button("Calibrate thresholds for these documents"):
             encoder = get_model(settings.embedding_model_name, settings.embedding_model_revision)
             calibration = calibrate_abstention_thresholds(
-                active_documents, validation_questions, encoder, settings.rrf_constant
+                active_documents, validation_questions, encoder, settings.rrf_constant,
+                strategy=settings.chunking_strategy,
             )
             calibration["embedding_model"] = settings.embedding_model_name
             calibration["embedding_revision"] = settings.embedding_model_revision
@@ -139,18 +147,10 @@ if uploaded_validation is not None and active_documents:
                 "payload": calibration,
             }
             st.success("Thresholds calibrated from this corpus's human-reviewed validation set.")
-    except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
-        st.error(f"Validation file is not usable: {error}")
+    except (KeyError, TypeError, ValueError, RecursionError):
+        st.error("Validation file is not usable. Check question fields, review status and split.")
 
 thresholds, threshold_status = load_thresholds(active_signature) if active_signature else ({}, "")
-custom_calibration = st.session_state.get("upload_calibration", {})
-if custom_calibration.get("corpus_fingerprint") == active_signature:
-    custom_payload = custom_calibration["payload"]
-    thresholds = {
-        method_name: float(result["threshold"])
-        for method_name, result in custom_payload.get("retrievers", {}).items()
-    }
-    threshold_status = "human-reviewed validation set for the current corpus"
 if thresholds:
     st.caption(f"Abstention uses method-specific thresholds from the separate validation split ({threshold_status}).")
 else:
@@ -219,7 +219,7 @@ if run_query:
                 rrf_constant=settings.rrf_constant,
             )
             st.markdown("### Answer")
-            st.markdown(result.answer)
+            st.text(result.answer)
             signal_display = f"{result.retrieval_signal:.4f}" if result.retrieval_signal is not None else "n/a"
             threshold_display = f"{result.threshold:.4f}" if result.threshold is not None else "n/a"
             st.caption(f"Status: {result.status} · Retrieval signal: {signal_display} · Threshold: {threshold_display}")
@@ -228,7 +228,7 @@ if run_query:
                 st.markdown("### Source references (IDs checked; semantic support unverified)")
                 for source in result.cited_sources:
                     page_label = f", page(s) {', '.join(map(str, source.page_numbers))}" if source.page_numbers else ""
-                    st.markdown(f"- `[{source.source_id}]` **{source.document_name}** · `{source.chunk_id}`{page_label}")
+                    st.text(f"[{source.source_id}] {source.document_name} · {source.chunk_id}{page_label}")
                     if source.source_url and source.source_url.startswith("https://"):
                         st.link_button(f"Open source for {source.source_id}", source.source_url)
 
@@ -239,10 +239,10 @@ if run_query:
                 )
                 for hit in hits:
                     page_label = f" · pages {', '.join(map(str, hit.chunk.page_numbers))}" if hit.chunk.page_numbers else ""
-                    st.markdown(f"**Rank {hit.rank} · {hit.chunk.document_name} · `{hit.chunk.chunk_id}`{page_label} · score {hit.score:.4f}**")
-                    st.write(hit.chunk.text)
-        except Exception as error:
-            st.error(f"The request could not be completed: {error}")
+                    st.text(f"Rank {hit.rank} · {hit.chunk.document_name} · {hit.chunk.chunk_id}{page_label} · score {hit.score:.4f}")
+                    st.text(hit.chunk.text)
+        except Exception:  # noqa: BLE001 - sanitize errors at the UI boundary
+            st.error("The request could not be completed. Check the index and provider settings.")
 
 st.divider()
 st.caption("This demo uses an in-memory index and provisional calibration labels. A valid chunk citation proves that the chunk was retrieved; human review is still needed to verify semantic support.")

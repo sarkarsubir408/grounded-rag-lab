@@ -1,7 +1,7 @@
 # Interview Q&A prep — based only on implemented work
 
 Every answer below describes work actually in this repo (branch
-`feature/recovery-baseline-m2`, 131 tests). Say the limitation out loud —
+`feature/recovery-baseline-m2`, 171 tests). Say the limitation out loud —
 interviewers trust engineers who know their boundaries.
 
 ## 1. Tell me about your RAG project.
@@ -54,7 +54,7 @@ A used separate RC (calibration) and RH (held-out) question IDs.
 
 Default fixed-word 100/20 with passage/page ownership metadata. I replaced
 per-word ownership lists with ranges — equivalence-tested, ~80.6 KB →
-~1.2 KB on a 10k-word synthetic corpus. Sentence-boundary chunking exists
+~1.2 KB in shallow list sizes on 10k words, excluding objects. Sentence-boundary chunking exists
 as opt-in; I won't make it default until validation shows benefit and
 abstention is recalibrated, because chunking changes invalidate
 calibration.
@@ -100,8 +100,7 @@ Measure first. Persistence is opt-in already with incremental add; a
 vector DB/ANN is unjustified at six documents. Profiling showed both dense
 and BM25 scores are consumed downstream, so I didn't skip computation for
 a fake speedup. At scale: ANN index, load-vs-rebuild measurement, hash
-lockfile, CI green (workflow file currently blocked by GitHub permission —
-recorded honestly in HANDOFF).
+lockfile and a verified green CI run.
 
 ## 12. Biggest limitation / next step?
 
@@ -113,8 +112,8 @@ DeepEval pilot live, then merge.
 
 ## Numbers to remember
 
-- Tests: 77 baseline → **131 passed** on this branch.
+- Tests: 77 baseline → 131 at handoff → **171 passed** after audit.
 - Validation 100/20 K=5: dense R 1.0/MRR 1.0; hybrid 1.0/0.917; BM25 0.917/0.867.
 - Abstention thresholds (provisional): dense/hybrid 0.5587, BM25 9.107.
 - Recalibration: 9.107 → 5.014 (synthetic); skipped-answerable 0.5 → 0.
-- Ownership ranges: 10,000 entries/80,560 B → 50 ranges/1,200 B.
+- Ownership lists only: 10,000 entries/80,560 B → 50 ranges/1,200 B.

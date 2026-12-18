@@ -37,12 +37,17 @@ def _frontmatter(text: str) -> tuple[dict[str, str], str]:
     return metadata, text[closing + 4 :].lstrip("\r\n")
 
 
+def _marker_ids(text: str) -> set[str]:
+    return {match[1] for line in text.splitlines() if (match := PASSAGE_MARKER.match(line))}
+
+
 def _segments(
     text: str,
     document_id: str,
     page_number: int | None = None,
     used_ids: set[str] | None = None,
     next_auto_index: int = 1,
+    reserved_ids: set[str] | None = None,
 ) -> tuple[tuple[TextSegment, ...], int]:
     """Split text into segments with document-unique passage IDs.
 
@@ -58,6 +63,7 @@ def _segments(
     pending_id: str | None = None
     seen: set[str] = used_ids if used_ids is not None else set()
     auto_index = next_auto_index
+    reserved = reserved_ids if reserved_ids is not None else _marker_ids(text)
 
     def flush() -> None:
         nonlocal lines, pending_id, auto_index
@@ -72,10 +78,11 @@ def _segments(
                 passage_id = pending_id
             else:
                 passage_id = f"{document_id}:p{auto_index:04d}"
-                while passage_id in seen:
+                while passage_id in seen or passage_id in reserved:
                     auto_index += 1
                     passage_id = f"{document_id}:p{auto_index:04d}"
-                auto_index += 1
+            # Historical numbering counts explicit segments too.
+            auto_index += 1
             seen.add(passage_id)
             segments.append(TextSegment(passage_id, content, page_number))
         lines = []
@@ -83,6 +90,8 @@ def _segments(
 
     for line in text.splitlines():
         if match := PASSAGE_MARKER.match(line):
+            if pending_id and not lines:
+                raise DocumentIngestionError("Passage marker without text before next marker.")
             flush()
             pending_id = match.group(1)
             if heading_prefix:
@@ -92,7 +101,8 @@ def _segments(
             if lines:
                 flush()
         elif line.lstrip().startswith("#"):
-            flush()
+            if lines:
+                flush()
             heading_prefix.append(line.lstrip("# ").strip())
         else:
             if heading_prefix:
@@ -101,6 +111,8 @@ def _segments(
             lines.append(line)
     if heading_prefix:
         lines.extend(heading_prefix)
+    if pending_id and not lines:
+        raise DocumentIngestionError("Passage marker without text.")
     flush()
     return tuple(segments), auto_index
 
@@ -127,10 +139,11 @@ def parse_document(name: str, data: bytes) -> SourceDocument:
             pages: list[TextSegment] = []
             used_ids: set[str] = set()
             next_auto_index = 1
-            for page_number, page in enumerate(reader.pages, start=1):
-                page_text = page.extract_text() or ""
+            texts = [page.extract_text() or "" for page in reader.pages]
+            reserved = {pid for text in texts for pid in _marker_ids(text)}
+            for page_number, page_text in enumerate(texts, start=1):
                 page_segments, next_auto_index = _segments(
-                    page_text, document_id, page_number, used_ids, next_auto_index
+                    page_text, document_id, page_number, used_ids, next_auto_index, reserved
                 )
                 pages.extend(page_segments)
             if not pages:

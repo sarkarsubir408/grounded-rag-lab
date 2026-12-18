@@ -135,6 +135,16 @@ def test_reranking_harness_separates_candidate_failure():
     assert result["candidate_pool_failures"] == 1
     assert result["candidate_pool_recall_mean"] == 0.5
     assert result["after"]["recall@1"] > result["before"]["recall@1"]
+    assert result["ranking_failures_at_k"] == {1: 0}
+
+
+def test_ranking_failures_count_only_recoverable_misses():
+    hits = [_hit("a", "alpha", 1), _hit("b", "beta", 2)]
+    cases = [("alpha", hits, {"b"}), ("beta", hits, {"absent"})]
+    result = evaluate_reranking(cases, k_values=(1, 2))
+    assert result["ranking_failures_at_k"] == {1: 1, 2: 0}
+    with pytest.raises(ValueError, match="candidate pool"):
+        evaluate_reranking(cases, reranker=lambda query, pool: pool[:1])
 
 
 def test_malformed_inputs_raise_clear_errors():

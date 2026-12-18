@@ -42,7 +42,7 @@ def main() -> None:
     report = {
         "generated_at_utc": datetime.now(UTC).isoformat(),
         "environment": {"python": sys.version, "platform": platform.platform()},
-        "blocker_dense_hybrid": "sentence-transformers/torch not installed in local venv; BM25-only run, no dense/hybrid numbers fabricated",
+        "dense_hybrid": "Separate runner: run_dense_hybrid_recalibration.py",
         "calibration_preserved": True, "held_out_used": False,
         "validation_extended": result, "synthetic_generalisation": generalisation,
     }

@@ -2,7 +2,7 @@
 
 For Subir, to study later at your own pace. Simple language. Every section:
 **What** changed, **Why** it matters, **How** it works, **Example**.
-Branch `feature/recovery-baseline-m2`, PR #1. Tests grew **77 → 131 passed**.
+Branch `feature/recovery-baseline-m2`, PR #1. Tests grew **77 → 131 → 171 passed**.
 The lost 146-test local checkpoint was never recovered; this branch rebuilds
 improvements on the surviving GitHub baseline (`ae5b45e`) with honest limits.
 
@@ -61,7 +61,7 @@ fixes one layer separately, so you can tell *where* a failure happened.
 - **Why:** Ownership metadata tells each chunk which passage/page it came
   from. Ranges store the same truth in far less memory.
 - **Example:** 10,000 synthetic words: 50 ranges / ~1.2 KB vs 10,000
-  entries / ~80.6 KB, equivalence-tested against the old method.
+  entries / ~80.6 KB. These are list sizes only, excluding objects and peak memory.
 - **Limit:** Sentence splitter is simple punctuation-based; no
   retrieval-benefit claim until measured + abstention recalibrated.
 
@@ -128,7 +128,7 @@ fixes one layer separately, so you can tell *where* a failure happened.
   incremental add encoding only new chunks. Default in-memory unchanged.
 - **Why:** Rebuilding embeddings every start wastes time at scale; loading
   a mismatched index silently is worse — so load validates and rejects
-  tampering/model mismatch.
+  mismatches. A writer can replace both data and checksum, so use trusted files only.
 - **Limit:** No vector DB/ANN (unjustified at this scale); load-vs-rebuild
   benefit unmeasured; not wired into Streamlit yet.
 
@@ -137,14 +137,13 @@ fixes one layer separately, so you can tell *where* a failure happened.
 - **What:** Config validation fails fast with named errors; Linux + Windows
   setup docs; architecture doc; dependency pins reviewed; CI workflow
   written; final audit cleaned ruff findings in `src/` and `tests/`.
-- **Limit:** CI workflow file still cannot be pushed (GitHub workflow
-  permission missing) — add it manually or grant permission. No hash
-  lockfile yet; transitive deps resolve at install time.
+- **Limit:** Verify the current GitHub Actions run before merging.
+  Transitive dependencies still resolve at install time.
 
 ## How to study this
 
 1. Read `docs/reconciliation_2026-12-18.md` (what survived, what was lost).
 2. Read this guide milestone by milestone; open the named file each time.
-3. Run `.venv/bin/python -m pytest -q` — expect **131 passed**.
+3. Run `.venv/bin/python -m pytest -q` — expect **171 passed**.
 4. Try `docs/interview_qa.md` out loud; answers use only real work above.
 5. Your next real step: validate the draft evidence labels one at a time.

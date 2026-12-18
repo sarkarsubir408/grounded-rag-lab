@@ -23,6 +23,30 @@ def test_abstention_false_abstain_and_single_class_rates():
     result = analyze_abstention([0.1, 0.9], [True, True], 0.5)
     assert result["false_abstain_count"] == 1
     assert result["false_accept_rate"] is None  # no unanswerable cases
+    assert result["balanced_accuracy"] is None
+    assert result["specificity"] is None
+
+
+def test_citations_repeated_and_after_decimal_sentence():
+    result = assess_claims("Value 1.5. [S1] [S1] Next claim [S2].",
+                           {"S1": "Value 1.5", "S2": "Next claim"})
+    assert result["citation_correctness"] == 1.0
+    assert len(result["claims"]) == 2
+    assert result["claims"][0].citation_ids == ("S1",)
+    assert result["claims"][1].citation_ids == ("S2",)
+
+
+def test_profile_total_is_median_elapsed_per_trial(monkeypatch):
+    import time
+
+    index = _index()
+    # Each trial takes ten seconds, with a different dominant component.
+    clock = iter([0, 10, 10, 10, 10, 10, 10, 10,
+                  10, 10, 10, 20, 20, 20, 20, 20,
+                  20, 20, 20, 20, 20, 30, 30, 30])
+    monkeypatch.setattr(time, "perf_counter", lambda: next(clock))
+    result = profile_search_components("dense", index, FakeEncoder(), repeats=3)
+    assert result["total_median_s"] == 10
 
 
 def test_abstention_rejects_mismatched_inputs():

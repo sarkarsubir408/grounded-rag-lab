@@ -18,19 +18,29 @@ CALIBRATION_CONFIGURATION = (100, 20)
 CALIBRATION_TOP_K = 5
 
 
+def validate_question_identity(questions: list[dict[str, Any]]) -> None:
+    """Reject duplicate IDs and repeated text even when IDs differ."""
+    ids, texts = set(), set()
+    for item in questions:
+        identifier, text = item.get("id"), item.get("question")
+        if not isinstance(identifier, str) or not identifier.strip() or identifier in ids:
+            raise ValueError("Evaluation question IDs must be non-empty and unique.")
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("Each question requires non-empty text.")
+        normalized = " ".join(text.casefold().split())
+        if normalized in texts:
+            raise ValueError("Question texts must be unique and splits disjoint.")
+        ids.add(identifier)
+        texts.add(normalized)
+
+
 def load_questions(path: str | Path) -> dict[str, Any]:
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
     questions = payload["questions"]
-    ids = [item["id"] for item in questions]
-    if len(ids) != len(set(ids)):
-        raise ValueError("Evaluation question IDs must be unique.")
+    validate_question_identity(questions)
     splits = {item["split"] for item in questions}
     if splits != {"validation", "test"}:
         raise ValueError("Questions must include separate validation and test splits.")
-    validation_ids = {item["id"] for item in questions if item["split"] == "validation"}
-    test_ids = {item["id"] for item in questions if item["split"] == "test"}
-    if validation_ids & test_ids:
-        raise ValueError("Validation and test questions must be disjoint.")
     return payload
 
 
@@ -61,21 +71,26 @@ def calibrate_abstention_thresholds(
     questions: list[dict[str, Any]],
     model: TextEncoder,
     rrf_constant: int,
+    *, strategy: str = "fixed_word",
 ) -> dict[str, Any]:
     """Calibrate all methods from labeled validation questions for this corpus."""
     if len(questions) < 2 or any(question.get("split") != "validation" for question in questions):
         raise ValueError("Calibration requires at least two questions, all marked validation.")
-    ids = [question.get("id") for question in questions]
-    if len(ids) != len(set(ids)):
-        raise ValueError("Validation question IDs must be unique.")
+    validate_question_identity(questions)
     if any(not isinstance(question.get("answerable"), bool) for question in questions):
         raise ValueError("Each validation question must have a boolean answerable label.")
     if len({question["answerable"] for question in questions}) < 2:
         raise ValueError("Validation labels must include answerable and unanswerable questions.")
-    if any(not str(question.get("review_status", "")).startswith("human-reviewed") for question in questions):
-        raise ValueError("Every calibration question must be human-reviewed before threshold calibration.")
+    for question in questions:
+        status = question.get("review_status")
+        decision = question.get("review_decision")
+        approved = isinstance(decision, dict) and decision.get("decision") == "approved"
+        if ((status != "human-reviewed" and not (
+                isinstance(status, str) and status.startswith("human-reviewed;") and approved))
+                or ("review_decision" in question and not approved)):
+            raise ValueError("Every calibration question must be human-reviewed before threshold calibration.")
 
-    records = create_chunk_records(documents, *CALIBRATION_CONFIGURATION)
+    records = create_chunk_records(documents, *CALIBRATION_CONFIGURATION, strategy=strategy)
     if not records:
         raise ValueError("The calibration corpus produced no chunks.")
     index = build_index(records, model)
@@ -103,6 +118,7 @@ def calibrate_abstention_thresholds(
             f"because it uses only {len(questions)} validation questions"
         ),
         "split_used": "validation only",
+        "chunking_strategy": strategy,
         "test_split_used_for_calibration": False,
         "calibration_configuration": {"chunk_size": 100, "overlap": 20},
         "calibration_top_k": CALIBRATION_TOP_K,
@@ -122,8 +138,7 @@ def run_benchmark(
     questions = questions_payload["questions"]
     validation = [question for question in questions if question["split"] == "validation"]
     test = [question for question in questions if question["split"] == "test"]
-    if {question["id"] for question in validation} & {question["id"] for question in test}:
-        raise ValueError("Calibration and test data overlap.")
+    validate_question_identity(questions)
 
     per_query_rows: list[dict[str, Any]] = []
     summary_rows: list[dict[str, Any]] = []

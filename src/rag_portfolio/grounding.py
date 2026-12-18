@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from .retrieval import tokenize
 
 _CITATION = re.compile(r"\[([A-Za-z0-9_.:-]+)\]")
-_SENTENCE = re.compile(r"[^.!?]+[.!?]?")
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
 _STOP = frozenset(
     ["a", "an", "the", "is", "are", "was", "were", "be", "been", "of", "to", "in", "on", "for", "and", "or", "with", "as", "by", "at", "from", "it", "its", "this", "that"]
 )
@@ -35,7 +35,16 @@ class ClaimAssessment:
 
 def split_claims(answer: str) -> list[str]:
     """Split an answer into sentence-like claims, dropping empty fragments."""
-    return [part.strip() for part in _SENTENCE.findall(answer) if part.strip()]
+    claims = []
+    for part in _SENTENCE.split(answer.strip()):
+        if claims and _CITATION.match(part):
+            # A citation immediately after sentence punctuation belongs to that sentence.
+            prefix = re.match(r"(?:\[[A-Za-z0-9_.:-]+\]\s*)+", part)
+            claims[-1] += " " + prefix[0].strip()
+            part = part[prefix.end():]
+        if tokenize(_CITATION.sub("", part)):
+            claims.append(part.strip())
+    return claims
 
 
 def lexical_overlap(claim: str, source_text: str) -> float:
@@ -55,7 +64,7 @@ def assess_claims(
 ) -> dict[str, object]:
     """Assess citation correctness/completeness with the lexical baseline.
 
-    citation_correctness = supported citations / all citations (None if none)
+    citation_correctness = supported / all distinct claim-source links (None if none)
     citation_completeness = supported claims / all claims (None if no claims)
     A claim is supported iff at least one cited source exists and its lexical
     overlap >= overlap_threshold. Unknown citation IDs are never supported.
@@ -64,7 +73,7 @@ def assess_claims(
         raise ValueError("overlap_threshold must be within [0, 1]")
     assessments: list[ClaimAssessment] = []
     for claim in split_claims(answer):
-        citation_ids = tuple(_CITATION.findall(claim))
+        citation_ids = tuple(dict.fromkeys(_CITATION.findall(claim)))
         unknown = tuple(cid for cid in citation_ids if cid not in sources)
         overlaps = {
             cid: lexical_overlap(claim, sources[cid])

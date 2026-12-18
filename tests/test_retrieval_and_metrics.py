@@ -66,3 +66,9 @@ def test_retrieval_metrics_have_expected_binary_definitions() -> None:
 
 def test_unanswerable_queries_are_not_assigned_retrieval_qrels() -> None:
     assert retrieval_metrics([hit("a", 1)], set(), (3,))["recall@3"] is None
+
+
+def test_duplicate_hits_consume_rank_without_gain():
+    values = retrieval_metrics([hit("a", 1), hit("a", 2)], {"a"}, (2,))
+    assert values["precision@2"] == 0.5
+    assert values["ndcg@2"] == 1.0

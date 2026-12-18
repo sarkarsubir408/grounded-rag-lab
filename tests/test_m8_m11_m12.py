@@ -89,6 +89,37 @@ def test_load_rejects_embedding_model_mismatch(tmp_path) -> None:
         load_index(tmp_path / "idx", expected_embedding_model_name="other/model")
 
 
+@pytest.mark.parametrize("damage", ["dtype", "bytes", "object", "empty", "manifest", "id"])
+def test_index_corruption_raises_domain_error(tmp_path, damage):
+    index, _ = make_index()
+    save_index(index, tmp_path)
+    vectors = tmp_path / "embeddings.npy"
+    manifest = tmp_path / "manifest.json"
+    if damage == "manifest":
+        manifest.write_text("[]")
+    elif damage == "id":
+        data = json.loads(manifest.read_text())
+        data["records"][0]["chunk_id"] = []
+        manifest.write_text(json.dumps(data))
+    elif damage == "empty":
+        vectors.write_bytes(b"")
+    elif damage == "bytes":
+        np.save(vectors, index.embeddings + 1, allow_pickle=False)
+    else:
+        np.save(vectors, index.embeddings.astype("float64" if damage == "dtype" else object))
+    with pytest.raises(IndexPersistenceError):
+        load_index(tmp_path)
+
+
+def test_configuration_errors_do_not_echo_values(monkeypatch):
+    for name in ("OPENAI_TIMEOUT_SECONDS", "RRF_CONSTANT", "RAG_ENABLE_LIVE_API"):
+        monkeypatch.setenv(name, "private-value")
+        with pytest.raises(ConfigurationError, match=name) as error:
+            Settings.from_environment(load_env_file=False)
+        assert "private-value" not in str(error.value)
+        monkeypatch.delenv(name)
+
+
 def test_load_rejects_incomplete_directory(tmp_path) -> None:
     with pytest.raises(IndexPersistenceError, match="incomplete"):
         load_index(tmp_path / "missing")
