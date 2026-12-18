@@ -170,3 +170,26 @@
   CI workflow still local only.
 - Next: owner label validation, human-reviewed independent collection,
   merge decision remains owner's.
+
+## 18 December 2026 — Final polish: study guide, interview Q&A, audit
+
+- Added `docs/study_guide.md` (what/why/how/example per milestone, simple
+  language, honest limits) and `docs/interview_qa.md` (12 Q&A + numbers,
+  based only on implemented work on this branch).
+- Final audit: **131 tests passed** (unchanged count). Ruff: fixed all
+  findings in `src/` and `tests/` (import modernisation, set comprehension,
+  ClassVar annotation — behaviour-preserving, suite green after) plus
+  autofixes in scripts/app. Four intentional findings remain:
+  TRY004 x2 in `scripts/run_retrieval_only_experiments.py` (ValueError for
+  malformed dataset content is deliberate) and BLE001 x2 in
+  `streamlit_app.py` (UI boundary must surface any indexing/request error
+  to the user instead of crashing).
+- README accuracy: recovery-baseline paragraph extended with audit +
+  study/interview docs; historical 77-test Windows record kept as-is
+  (dated owner record, not current count). Register M12 row updated.
+- Limitations unchanged: CI workflow file local only (workflow
+  permission), draft evidence labels pending owner human validation,
+  synthetic fixtures not human-reviewed, dense run via ONNX MiniLM not
+  pinned revision, no hash lockfile.
+- Next: owner studies docs, validates evidence labels, merge decision
+  remains owner's. Do not merge without owner approval.

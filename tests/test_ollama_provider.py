@@ -18,7 +18,11 @@ from rag_portfolio.config import (
     LiveCallsDisabledError,
     Settings,
 )
-from rag_portfolio.generation import GenerationError, OpenAIResponsesProvider, create_generation_provider
+from rag_portfolio.generation import (
+    GenerationError,
+    OpenAIResponsesProvider,
+    create_generation_provider,
+)
 from scripts import run_one_answer_review
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]

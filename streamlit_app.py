@@ -9,17 +9,17 @@ import streamlit as st
 PROJECT_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from rag_portfolio.chunking import create_chunk_records
-from rag_portfolio.config import ConfigurationError, Settings
-from rag_portfolio.embeddings import load_embedding_model
-from rag_portfolio.calibration import load_calibration_thresholds
-from rag_portfolio.evaluation import CALIBRATION_TOP_K, calibrate_abstention_thresholds
-from rag_portfolio.generation import create_generation_provider
 from rag_portfolio.authorization import (
     AUTHORIZATION_CHECKBOX_KEY,
     capture_question_authorization,
     create_authorized_provider,
 )
+from rag_portfolio.calibration import load_calibration_thresholds
+from rag_portfolio.chunking import create_chunk_records
+from rag_portfolio.config import ConfigurationError, Settings
+from rag_portfolio.embeddings import load_embedding_model
+from rag_portfolio.evaluation import CALIBRATION_TOP_K, calibrate_abstention_thresholds
+from rag_portfolio.generation import create_generation_provider
 from rag_portfolio.ingestion import (
     DocumentIngestionError,
     documents_fingerprint,

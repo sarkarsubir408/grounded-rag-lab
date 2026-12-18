@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import platform
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -12,7 +12,10 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from rag_portfolio.evaluation import load_questions
 from rag_portfolio.ingestion import load_documents_from_directory
 from rag_portfolio.models import SourceDocument, TextSegment
-from rag_portfolio.validation_run import run_synthetic_generalisation, run_validation_extended
+from rag_portfolio.validation_run import (
+    run_synthetic_generalisation,
+    run_validation_extended,
+)
 
 
 def main() -> None:
@@ -37,7 +40,7 @@ def main() -> None:
         synth_docs, fixture["questions"], bm25_threshold=threshold
     )
     report = {
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "environment": {"python": sys.version, "platform": platform.platform()},
         "blocker_dense_hybrid": "sentence-transformers/torch not installed in local venv; BM25-only run, no dense/hybrid numbers fabricated",
         "calibration_preserved": True, "held_out_used": False,

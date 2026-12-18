@@ -26,7 +26,7 @@ class OpenAIResponsesProvider:
     @classmethod
     def from_settings(
         cls, settings: Settings, user_authorized_this_call: bool
-    ) -> "OpenAIResponsesProvider":
+    ) -> OpenAIResponsesProvider:
         settings.validate_live_call(user_authorized_this_call)
         from openai import OpenAI
 

@@ -82,7 +82,7 @@ class Settings:
             raise ConfigurationError("ABSTENTION_CALIBRATION_FILE must not be empty.")
 
     @classmethod
-    def from_environment(cls, load_env_file: bool = True) -> "Settings":
+    def from_environment(cls, load_env_file: bool = True) -> Settings:
         if load_env_file:
             load_dotenv(override=False)
         return cls(

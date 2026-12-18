@@ -4,13 +4,13 @@ from pathlib import Path
 
 import pytest
 
+from rag_portfolio.chunking import create_chunk_records
 from rag_portfolio.models import SourceDocument, TextSegment
 from rag_portfolio.validation_run import (
     bm25_search,
     run_synthetic_generalisation,
     run_validation_extended,
 )
-from rag_portfolio.chunking import create_chunk_records
 
 ROOT = Path(__file__).resolve().parents[1]
 

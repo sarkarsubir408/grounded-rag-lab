@@ -44,7 +44,7 @@ def calibrate_threshold(scores: Sequence[float], answerable: Sequence[bool]) -> 
         raise ValueError("Threshold calibration needs paired validation scores and labels.")
     if len(set(answerable)) < 2:
         raise ValueError("Validation labels must include both answerable and unanswerable queries.")
-    candidates = sorted(set(float(score) for score in scores))
+    candidates = sorted({float(score) for score in scores})
     candidates = [candidates[0] - 1e-9, *candidates, candidates[-1] + 1e-9]
     evaluations = []
     for threshold in candidates:

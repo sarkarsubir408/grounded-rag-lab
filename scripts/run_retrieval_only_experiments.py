@@ -4,7 +4,7 @@ import csv
 import json
 import sys
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +14,11 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from rag_portfolio.chunking import create_chunk_records
 from rag_portfolio.config import Settings
 from rag_portfolio.embeddings import load_embedding_model
-from rag_portfolio.evaluation import CHUNK_CONFIGURATIONS, load_questions, relevant_chunks_for_question
+from rag_portfolio.evaluation import (
+    CHUNK_CONFIGURATIONS,
+    load_questions,
+    relevant_chunks_for_question,
+)
 from rag_portfolio.ingestion import documents_fingerprint, load_documents_from_directory
 from rag_portfolio.metrics import DEFAULT_K_VALUES, macro_average, retrieval_metrics
 from rag_portfolio.models import SourceDocument
@@ -155,7 +159,7 @@ def build_metadata(
     test = [question for question in questions if question["split"] == "test"]
     return {
         "experiment_type": "retrieval_only",
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "corpus_fingerprint": documents_fingerprint(documents),
         "document_count": len(documents),
         "dataset_version": questions_payload.get("dataset_version", "unspecified"),

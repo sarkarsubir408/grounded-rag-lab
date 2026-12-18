@@ -14,7 +14,7 @@ human-reviewed; its held-out split is never used for calibration.
 import json
 import platform
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -56,7 +56,7 @@ def main() -> None:
         original_threshold=calibration["retrievers"]["bm25"]["threshold"],
     )
     report = {
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "environment": {
             "python": sys.version, "platform": platform.platform(),
             "encoder_model": encoder.model_name, "encoder_runtime": encoder.runtime,

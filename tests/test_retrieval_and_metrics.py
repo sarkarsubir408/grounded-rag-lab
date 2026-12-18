@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import ClassVar
+
 import numpy as np
 import pytest
 
@@ -9,7 +11,7 @@ from rag_portfolio.retrieval import build_index, reciprocal_rank_fusion, search
 
 
 class TokenVectorEncoder:
-    vocabulary = {"cat": 0, "dog": 1, "bird": 2, "animal": 3}
+    vocabulary: ClassVar[dict[str, int]] = {"cat": 0, "dog": 1, "bird": 2, "animal": 3}
 
     def encode(self, texts, **kwargs):
         vectors = np.zeros((len(texts), len(self.vocabulary)), dtype=np.float32)

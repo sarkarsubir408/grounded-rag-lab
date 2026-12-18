@@ -117,7 +117,10 @@ The public-release validation record is in [reports/public_release/validation_re
 The later 146-test local checkpoint was lost; GitHub `main` (`ae5b45e`, 77
 tests) is the surviving baseline. Branch `feature/recovery-baseline-m2`
 confirms 77 tests before changes, 80 after M2, and 88 after the M1/M3 evaluation layer (evidence coverage + context metrics; draft labels pending owner human validation, not human-reviewed), 95 after M6/M7/M9 utilities (fixed-threshold abstention error analysis, lexical-baseline claim grounding — not semantic proof, retrieval component profiling), 107 after M4/M5/M10 (passage-range ownership with metadata-equivalence tests, opt-in sentence chunking with default unchanged, lexical reranker evaluation harness — not a cross-encoder, prompt-injection heuristic scanner and malformed-input tests), 122 after M8/M11/M12 (evaluation-framework decision record — custom evaluator retained, DeepEval pilot pending on Windows/Ollama host, RAGAS not integrated; opt-in index persistence with fingerprint validation and incremental add, default in-memory unchanged; configuration validation hardening and Linux setup docs), 126 after the live BM25-only validation-split extended-metrics run (synthetic generalisation fixture, not human-reviewed; preserved BM25 abstention threshold did not transfer to the fresh synthetic corpus), and 131 after the dense/hybrid validation run via optional fastembed ONNX MiniLM (same model family, revision not pinned; 100/20 K=5 dense/hybrid recall 1.0 on validation) plus per-collection abstention recalibration experiment A on a synthetic disjoint calibration/held-out fixture (recalibrated threshold recovered skipped answerable questions with no unsupported answers; not human-reviewed, not a benchmark), adds GitHub Actions CI
-(Python 3.11), and fixes duplicate auto passage IDs across PDF pages
+(Python 3.11), a final audit (ruff clean in `src/` and `tests/`; four
+intentional findings remain in scripts/app, documented in HANDOFF), a
+[study guide](docs/study_guide.md) and [interview Q&A](docs/interview_qa.md)
+based only on implemented work, and fixes duplicate auto passage IDs across PDF pages
 (explicit IDs preserved; duplicate explicit IDs now rejected). See
 [reconciliation](docs/reconciliation_2026-12-18.md),
 [investigation register](docs/investigation_register.md), and
