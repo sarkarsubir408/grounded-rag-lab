@@ -7,9 +7,9 @@ plus `feature/recovery-baseline-m2`. See
 
 | ID | Problem / limitation | Priority | Status | Next action |
 |----|----------------------|----------|--------|-------------|
-| M1 | No required-facts / evidence-recall layer; later label set lost | High | Pending rebuild | Rebuild label set with owner human validation, one example at a time (EL-style); never auto-approve |
+| M1 | No required-facts / evidence-recall layer; later label set lost | High | **Layer implemented** (`evidence.py`, draft fixture); labels pending owner human validation | Owner validates labels one at a time (EL-style); never auto-approve |
 | M2 | Duplicate auto passage IDs across PDF pages; explicit-ID collisions | Medium | **Done** (this branch, 3 new tests) | Merge after owner review |
-| M3 | Top-K lacks evidence recall, context precision/recall, redundancy, token/latency | High | Partial | Extended metrics on validation split only; no held-out tuning |
+| M3 | Top-K lacks evidence recall, context precision/recall, redundancy, token/latency | High | **Metrics implemented + unit-tested**; live validation run pending embeddings | Run extended metrics on validation split only; no held-out tuning |
 | M4a | Fixed-word chunking only | Medium-High | Partial | Compare token/sentence/recursive chunking; adopt only on measured benefit |
 | M4b | Per-word passage ownership tracking | Low | Pending | Passage-range ownership; measure memory/speed |
 | M5 | No reranker; candidate-pool headroom unknown | Medium-High | Not started | Candidate recall analysis first; reranker only if headroom exists |

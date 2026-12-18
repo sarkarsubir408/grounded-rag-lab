@@ -24,3 +24,23 @@
   including it failed with GitHub 403 "Resource not accessible by
   integration" (workflow permission). Add the workflow file manually on
   GitHub or grant workflow permission, then CI will run.
+
+## 18 December 2026 — M1/M3 evaluation layer (same branch)
+
+- Added `src/rag_portfolio/evidence.py`: required-facts evidence-recall
+  evaluation (no double counting, alternative + multi-passage support
+  groups, unanswerable/no-required-facts handled separately with
+  recall=None). Example fixture
+  `data/evaluation/evidence_labels_draft.json` is DRAFT, pending owner
+  human validation — NOT human-reviewed, no benchmark claims from it.
+- Added context metrics to `src/rag_portfolio/metrics.py`:
+  context precision/recall, redundancy (repeated evidence refs),
+  whitespace context-token counts, latency measurement utility.
+  Definitions are explicit in docstrings.
+- Tests: 80 -> **88 passed** (+8). Validation-split live evaluation not
+  run (embedding model not installed locally); metrics unit-tested,
+  limitation recorded. Benchmarks/calibration/held-out untouched.
+- CI workflow file remains local only (workflow permission missing);
+  no push attempt for it in this increment.
+- Next: owner human validation of evidence labels (one at a time),
+  then validation-split extended-metric run; merge decision remains owner's.
