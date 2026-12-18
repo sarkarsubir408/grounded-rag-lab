@@ -20,3 +20,7 @@
 - Next: owner review/merge decision, then M1 evidence-label rebuild with
   human validation (teach concepts first, one example at a time).
 - Do not merge to `main` without owner approval.
+- Push result 18 Dec 2026: branch pushed without `.github/workflows/ci.yml`;
+  including it failed with GitHub 403 "Resource not accessible by
+  integration" (workflow permission). Add the workflow file manually on
+  GitHub or grant workflow permission, then CI will run.
