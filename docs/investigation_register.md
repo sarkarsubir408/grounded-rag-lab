@@ -13,10 +13,10 @@ plus `feature/recovery-baseline-m2`. See
 | M4a | Fixed-word chunking only | Medium-High | Partial | Compare token/sentence/recursive chunking; adopt only on measured benefit |
 | M4b | Per-word passage ownership tracking | Low | Pending | Passage-range ownership; measure memory/speed |
 | M5 | No reranker; candidate-pool headroom unknown | Medium-High | Not started | Candidate recall analysis first; reranker only if headroom exists |
-| M6 | Provisional abstention, tiny calibration set, no error analysis | High | Partial | False-accept/abstain analysis; recalibrate after any retrieval change |
-| M7 | Citation-ID existence ≠ semantic support | High | Not in surviving code | Claim-level verification prototype vs human-reviewed examples |
+| M6 | Provisional abstention, tiny calibration set | High | **Error-analysis utility implemented** (`analyze_abstention`, fixed threshold, synthetic/validation fixtures only); calibration artifacts unchanged | Run on validation-labelled data; recalibrate after any retrieval change |
+| M7 | Citation-ID existence ≠ semantic support | High | **Lexical-baseline prototype** (`grounding.py`: correctness/completeness/unsupported claims; explicitly not semantic proof) | Validate vs human-reviewed examples; compare model-assisted verification |
 | M8 | RAGAS/DeepEval decision pending; pilot never ran live | Medium | Investigated | Rerun surviving DeepEval pilot on Windows/Ollama host; retain custom evaluator meanwhile |
-| M9a | Both dense+BM25 scores always computed | Medium | Pending | Latency profiling + functional-equivalence check |
+| M9a | Both dense+BM25 scores always computed | Medium | **Profiled** (`profile_search_components`); both scores required downstream (hit metadata, RRF, abstention signal) so none skipped; equivalence tested | Optimise only with metadata-preserving change + equivalence tests |
 | M9b | Embedding model/revision compatibility | Medium | Partial | Keep fingerprint invalidation; test model-change path |
 | M10 | No fresh-collection / prompt-injection / malformed-input suite | High | Partial | Independent collection evaluation, separate layer metrics |
 | M11 | In-memory index only | Conditional | Deferred | Only if corpus grows; measure before adding infrastructure |

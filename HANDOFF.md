@@ -44,3 +44,20 @@
   no push attempt for it in this increment.
 - Next: owner human validation of evidence labels (one at a time),
   then validation-split extended-metric run; merge decision remains owner's.
+
+## 18 December 2026 — M6/M7/M9 utilities (same branch)
+
+- M6: `analyze_abstention` fixed-threshold error analysis (false accept/
+  abstain counts+rates+case IDs, answer coverage, balanced accuracy).
+  Synthetic/validation-labelled fixtures only; calibration artifacts and
+  thresholds preserved, never recalibrated here.
+- M7: `src/rag_portfolio/grounding.py` claim-level prototype —
+  citation correctness/completeness and unsupported-claim detection via
+  deterministic lexical overlap, explicitly labelled NOT semantic proof.
+- M9: `profile_search_components` median encode/dense/BM25/rank timings.
+  Both score components are required downstream (hit metadata, hybrid RRF,
+  abstention dense signal), so no computation skipped; search-result
+  equivalence before/after profiling is tested.
+- Tests: 88 -> **95 passed** (+7 in `tests/test_m6_m7_m9.py`).
+  Benchmarks/calibration/held-out untouched. CI workflow still local only.
+- Next: owner label validation, validation-split runs, merge decision.

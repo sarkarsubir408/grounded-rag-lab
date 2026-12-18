@@ -106,3 +106,39 @@ def search(
         )
         for rank, item in enumerate(order[:top_k], start=1)
     ]
+
+
+def profile_search_components(
+    query: str, index: RetrievalIndex, model: TextEncoder, repeats: int = 5
+) -> dict[str, float]:
+    """M9: measure encode/dense/BM25/rank component times (median seconds).
+
+    Both dense and BM25 scores are currently required downstream:
+    RetrievalHit carries both scores+ranks, hybrid RRF needs both rankings,
+    and abstention uses the dense component for dense/hybrid. Removing a
+    component would change hit metadata, so no computation is skipped here;
+    this profiler only measures where time goes before any optimisation.
+    """
+    import statistics
+    import time
+
+    if repeats <= 0:
+        raise ValueError("repeats must be positive")
+    timings: dict[str, list[float]] = {"encode": [], "dense": [], "bm25": [], "rank": []}
+    for _ in range(repeats):
+        start = time.perf_counter()
+        query_vector = encode_texts(model, [query])
+        timings["encode"].append(time.perf_counter() - start)
+        start = time.perf_counter()
+        dense_scores = cosine_similarity(query_vector, index.embeddings)[0]
+        timings["dense"].append(time.perf_counter() - start)
+        start = time.perf_counter()
+        bm25_scores = np.asarray(index.bm25.get_scores(tokenize(query)), dtype=np.float64)
+        timings["bm25"].append(time.perf_counter() - start)
+        start = time.perf_counter()
+        _rank(dense_scores, index.records)
+        _rank(bm25_scores, index.records)
+        timings["rank"].append(time.perf_counter() - start)
+    result = {f"{name}_median_s": statistics.median(values) for name, values in timings.items()}
+    result["total_median_s"] = sum(result.values())
+    return result

@@ -98,7 +98,7 @@ The public-release validation record is in [reports/public_release/validation_re
 
 The later 146-test local checkpoint was lost; GitHub `main` (`ae5b45e`, 77
 tests) is the surviving baseline. Branch `feature/recovery-baseline-m2`
-confirms 77 tests before changes, 80 after M2, and 88 after the M1/M3 evaluation layer (evidence coverage + context metrics; draft labels pending owner human validation, not human-reviewed), adds GitHub Actions CI
+confirms 77 tests before changes, 80 after M2, and 88 after the M1/M3 evaluation layer (evidence coverage + context metrics; draft labels pending owner human validation, not human-reviewed), and 95 after M6/M7/M9 utilities (fixed-threshold abstention error analysis, lexical-baseline claim grounding — not semantic proof, retrieval component profiling), adds GitHub Actions CI
 (Python 3.11), and fixes duplicate auto passage IDs across PDF pages
 (explicit IDs preserved; duplicate explicit IDs now rejected). See
 [reconciliation](docs/reconciliation_2026-12-18.md),
