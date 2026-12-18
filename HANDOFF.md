@@ -92,3 +92,30 @@
   CI workflow still local only (workflow permission missing).
 - Next: owner label validation, validation-split runs (candidate recall,
   sentence-chunking benefit), merge decision remains owner's.
+
+## 18 December 2026 — M8/M11/M12 (same branch)
+
+- M8: `docs/evaluation_framework_comparison.md` decision record from
+  surviving pilot evidence — retain custom evaluator, DeepEval pilot
+  pending live run on Windows/Ollama host (mock checks only, no Qwen3
+  scores claimed), RAGAS not integrated. Decision matrix included.
+- M11: opt-in `src/rag_portfolio/persistence.py` — save/load embeddings
+  + chunk metadata (`manifest.json` + `embeddings.npy`, no pickle),
+  fingerprint + embedding model/revision validation on load (tamper and
+  model mismatch rejected), incremental `add_records` encoding only new
+  chunks (BM25 rebuilt deterministically). Default in-memory app
+  behaviour unchanged; not wired into Streamlit. No vector DB/ANN —
+  unjustified at current scale; load-vs-rebuild benefit unmeasured.
+- M12: config validation hardening (unknown provider, non-positive/
+  non-finite timeout, non-positive RRF constant, malformed numeric/
+  boolean env values, empty embedding/calibration settings fail fast
+  with named `ConfigurationError`); README Linux + Windows setup;
+  architecture doc updated; dependency review: exact pins in
+  `requirements.txt`, no hash lockfile yet (transitives resolve at
+  install time) — recorded as limitation.
+- Tests: 107 -> **122 passed** (+15 in `tests/test_m8_m11_m12.py`).
+  Ruff clean on new files; one pre-existing config.py finding left.
+  Benchmarks/calibration/held-out untouched. CI workflow still local
+  only (workflow permission missing).
+- Next: owner label validation, DeepEval pilot rerun on Windows host,
+  validation-split runs, merge decision remains owner's.

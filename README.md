@@ -15,11 +15,29 @@ The results are specific to this small corpus and reviewed dataset. Six manual S
 
 ## Setup (Python 3.11)
 
+Windows (PowerShell):
+
     py -3.11 -m venv .venv
     .\.venv\Scripts\Activate.ps1
     python -m pip install --upgrade pip
     python -m pip install -r requirements.txt
     Copy-Item .env.example .env
+
+Linux / macOS:
+
+    python3.11 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install --upgrade pip
+    python -m pip install -r requirements.txt
+    cp .env.example .env
+
+Python 3.11 is the validated target (`requires-python >=3.11,<3.12`).
+Dependencies in `requirements.txt` are exact-pinned; there is no lockfile
+with hashes yet, so a fresh install resolves transitive dependencies at
+install time. Invalid configuration values (unknown provider, non-positive
+timeout/RRF constant, malformed numbers/booleans, empty embedding or
+calibration settings) fail fast with a `ConfigurationError` naming the
+setting, instead of failing later inside a request.
 
 The embedding model name and revision are pinned in .env.example. First use may download model weights. For offline execution after packages and model weights are cached, set HF_HUB_OFFLINE=1.
 
@@ -98,7 +116,7 @@ The public-release validation record is in [reports/public_release/validation_re
 
 The later 146-test local checkpoint was lost; GitHub `main` (`ae5b45e`, 77
 tests) is the surviving baseline. Branch `feature/recovery-baseline-m2`
-confirms 77 tests before changes, 80 after M2, and 88 after the M1/M3 evaluation layer (evidence coverage + context metrics; draft labels pending owner human validation, not human-reviewed), 95 after M6/M7/M9 utilities (fixed-threshold abstention error analysis, lexical-baseline claim grounding — not semantic proof, retrieval component profiling), and 107 after M4/M5/M10 (passage-range ownership with metadata-equivalence tests, opt-in sentence chunking with default unchanged, lexical reranker evaluation harness — not a cross-encoder, prompt-injection heuristic scanner and malformed-input tests), adds GitHub Actions CI
+confirms 77 tests before changes, 80 after M2, and 88 after the M1/M3 evaluation layer (evidence coverage + context metrics; draft labels pending owner human validation, not human-reviewed), 95 after M6/M7/M9 utilities (fixed-threshold abstention error analysis, lexical-baseline claim grounding — not semantic proof, retrieval component profiling), 107 after M4/M5/M10 (passage-range ownership with metadata-equivalence tests, opt-in sentence chunking with default unchanged, lexical reranker evaluation harness — not a cross-encoder, prompt-injection heuristic scanner and malformed-input tests), and 122 after M8/M11/M12 (evaluation-framework decision record — custom evaluator retained, DeepEval pilot pending on Windows/Ollama host, RAGAS not integrated; opt-in index persistence with fingerprint validation and incremental add, default in-memory unchanged; configuration validation hardening and Linux setup docs), adds GitHub Actions CI
 (Python 3.11), and fixes duplicate auto passage IDs across PDF pages
 (explicit IDs preserved; duplicate explicit IDs now rejected). See
 [reconciliation](docs/reconciliation_2026-12-18.md),

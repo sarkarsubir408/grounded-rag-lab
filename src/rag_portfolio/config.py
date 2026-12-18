@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass, field
 
@@ -23,7 +24,28 @@ class ConfigurationError(RuntimeError):
 def _as_bool(value: str | None, default: bool = False) -> bool:
     if value is None:
         return default
-    return value.strip().lower() in {"1", "true", "yes", "on"}
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off", ""}:
+        return False
+    raise ConfigurationError(
+        f"Boolean setting must be true/false/yes/no/on/off/1/0, got {value!r}."
+    )
+
+
+def _as_float(name: str, value: str) -> float:
+    try:
+        return float(value)
+    except ValueError as exc:
+        raise ConfigurationError(f"{name} must be a number, got {value!r}.") from exc
+
+
+def _as_int(name: str, value: str) -> int:
+    try:
+        return int(value)
+    except ValueError as exc:
+        raise ConfigurationError(f"{name} must be an integer, got {value!r}.") from exc
 
 
 @dataclass(frozen=True)
@@ -44,6 +66,20 @@ class Settings:
             raise ConfigurationError(
                 "RAG_CHUNKING_STRATEGY must be 'fixed_word' (default) or 'sentence'."
             )
+        if self.generation_provider not in {"openai", "ollama"}:
+            raise ConfigurationError(
+                "RAG_GENERATION_PROVIDER must be 'openai' or 'ollama'."
+            )
+        if not math.isfinite(self.openai_timeout_seconds) or self.openai_timeout_seconds <= 0:
+            raise ConfigurationError("OPENAI_TIMEOUT_SECONDS must be a positive number.")
+        if self.rrf_constant <= 0:
+            raise ConfigurationError("RRF_CONSTANT must be positive.")
+        if not self.embedding_model_name.strip():
+            raise ConfigurationError("EMBEDDING_MODEL_NAME must not be empty.")
+        if not self.embedding_model_revision.strip():
+            raise ConfigurationError("EMBEDDING_MODEL_REVISION must not be empty.")
+        if not self.calibration_file.strip():
+            raise ConfigurationError("ABSTENTION_CALIBRATION_FILE must not be empty.")
 
     @classmethod
     def from_environment(cls, load_env_file: bool = True) -> "Settings":
@@ -53,10 +89,10 @@ class Settings:
             live_api_enabled=_as_bool(os.getenv("RAG_ENABLE_LIVE_API"), default=False),
             openai_model=os.getenv("OPENAI_MODEL", "").strip(),
             openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(),
-            openai_timeout_seconds=float(os.getenv("OPENAI_TIMEOUT_SECONDS", "30")),
+            openai_timeout_seconds=_as_float("OPENAI_TIMEOUT_SECONDS", os.getenv("OPENAI_TIMEOUT_SECONDS", "30")),
             embedding_model_name=os.getenv("EMBEDDING_MODEL_NAME", MODEL_NAME),
             embedding_model_revision=os.getenv("EMBEDDING_MODEL_REVISION", MODEL_REVISION),
-            rrf_constant=int(os.getenv("RRF_CONSTANT", "60")),
+            rrf_constant=_as_int("RRF_CONSTANT", os.getenv("RRF_CONSTANT", "60")),
             calibration_file=os.getenv(
                 "ABSTENTION_CALIBRATION_FILE",
                 "reports/public_release/abstention_calibration.json",
