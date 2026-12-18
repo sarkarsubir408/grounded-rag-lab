@@ -61,3 +61,34 @@
 - Tests: 88 -> **95 passed** (+7 in `tests/test_m6_m7_m9.py`).
   Benchmarks/calibration/held-out untouched. CI workflow still local only.
 - Next: owner label validation, validation-split runs, merge decision.
+
+## 18 December 2026 — M4/M5/M10 utilities (same branch)
+
+- M4b: per-word passage ownership replaced by `OwnershipRange` spans in
+  `chunking.py`; chunk text/passage/page metadata equivalence vs the old
+  per-word reference is parametrized-tested, so the optimisation is
+  adopted. Synthetic measurement (10 docs, 10,000 words, this machine):
+  50 ranges / 1,200 shallow bytes vs 10,000 per-word entries / 80,560
+  shallow bytes; build time similar (~0.43 vs ~0.41 ms mean). Shallow
+  getsizeof understates per-word cost; timing is environment-dependent.
+- M4a: boundary-aware sentence chunking behind
+  `strategy="sentence"` / `RAG_CHUNKING_STRATEGY=sentence`; default
+  `fixed_word` unchanged, invalid strategy rejected. Sentence splitter
+  is simple punctuation-based (abbreviations may split early); long
+  sentences fall back to fixed-word splitting. No retrieval-benefit
+  claim yet; default change would need validation measurement +
+  abstention recalibration.
+- M5: `reranking.py` evaluation harness — candidate-pool recall ceiling,
+  before/after metrics, candidate-pool failures separated from
+  reranking failures. Deterministic lexical-overlap reranker baseline,
+  explicitly NOT a cross-encoder; default retrieval unchanged.
+- M10: `robustness.py` heuristic prompt-injection scanner + labelled
+  fixture evaluation (flag for review only, not a defence claim;
+  document text stays untrusted), malformed-input tests (unsupported
+  type, empty, invalid UTF-8, corrupt PDF, whitespace-only).
+- Tests: 95 -> **107 passed** (+12 in `tests/test_m4_m5_m10.py`).
+  Ruff clean on new/changed files except one pre-existing config.py
+  finding left alone. Benchmarks/calibration/held-out untouched.
+  CI workflow still local only (workflow permission missing).
+- Next: owner label validation, validation-split runs (candidate recall,
+  sentence-chunking benefit), merge decision remains owner's.

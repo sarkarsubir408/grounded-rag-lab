@@ -37,6 +37,13 @@ class Settings:
     rrf_constant: int = 60
     calibration_file: str = "reports/public_release/abstention_calibration.json"
     generation_provider: str = "openai"
+    chunking_strategy: str = "fixed_word"
+
+    def __post_init__(self) -> None:
+        if self.chunking_strategy not in {"fixed_word", "sentence"}:
+            raise ConfigurationError(
+                "RAG_CHUNKING_STRATEGY must be 'fixed_word' (default) or 'sentence'."
+            )
 
     @classmethod
     def from_environment(cls, load_env_file: bool = True) -> "Settings":
@@ -55,6 +62,7 @@ class Settings:
                 "reports/public_release/abstention_calibration.json",
             ),
             generation_provider=os.getenv("RAG_GENERATION_PROVIDER", "openai").strip().lower(),
+            chunking_strategy=os.getenv("RAG_CHUNKING_STRATEGY", "fixed_word").strip().lower(),
         )
 
     def validate_generation_authorization(self, user_authorized_this_call: bool) -> None:
