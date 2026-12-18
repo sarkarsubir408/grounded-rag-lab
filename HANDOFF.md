@@ -1,5 +1,25 @@
 # HANDOFF
 
+## 18 December 2026 — Headroom + chunking measurement (branch `feature/headroom-chunking-measurement`)
+
+From `main` `64d84de` (171 tests, PR #1 merged, CI green). Validation
+split only; held-out, defaults, calibration untouched. New
+`src/rag_portfolio/headroom.py` (oracle pool ceiling/headroom +
+strategy comparison), `scripts/run_headroom_chunking.py`,
+`reports/headroom_chunking_2026-12-18.json`,
+`docs/headroom_chunking_2026-12-18.md`, +8 tests.
+
+- M5 decision: at production 100/20 dense/hybrid recall@5 = 1.000,
+  oracle pool-10/20 recall headroom = 0.000 (BM25 +0.083 from C05
+  ranks 5/6). Lexical reranker hurts (recall@5 → 0.750). Cross-encoder
+  NOT justified now; re-measure on larger human-reviewed collection.
+  Corpus is tiny (27 chunks at 100/20; pool-20 = 74% of corpus).
+- M4a decision: sentence chunking mean recall@5 0.972 vs fixed-word
+  0.921 over 12 cells (wins 7, ties 3, loses 2), but both losses are
+  production 100/20 dense/hybrid (1.000 → 0.917). Keep opt-in, do NOT
+  adopt as default; adoption would need M1 labels + recalibration.
+- Next: M1 human evidence-label validation with owner.
+
 ## PR #1 audit after the recovery increments
 
 Audited `babd5fc94d1878037e10195ed6403de3b3b48cc0` in a fresh Linux Python
