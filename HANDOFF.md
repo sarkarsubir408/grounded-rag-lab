@@ -143,3 +143,30 @@
   CI workflow still local only.
 - Next: dense/hybrid validation run with embeddings, owner label
   validation, merge decision remains owner's.
+
+## 18 December 2026 — Dense/hybrid validation + recalibration experiment A
+
+- Dense/hybrid blocker resolved without torch: optional fastembed==0.10.0
+  ONNX export of all-MiniLM-L6-v2 (Qdrant/all-MiniLM-L6-v2-onnx, 384-dim).
+  Same model family/dimension as pinned sentence-transformers model but
+  NOT pinned revision/runtime; labelled as such, core pins unchanged.
+  C03 dense signal 0.558692 vs preserved threshold 0.55869174 (close).
+- Validation C01-C08 only, K=1/3/5/10 x 4 configs x dense/hybrid.
+  100/20 K=5: dense recall 1.0 MRR 1.0 nDCG 0.987 redundancy 0.223
+  475.5 tokens ~5.2 ms; hybrid recall 1.0 MRR 0.917 nDCG 0.921.
+  Abstention at preserved thresholds in-sample: dense+hybrid answered
+  6/8, false-accept/abstain 0, balanced accuracy 1.0. No config change.
+- Experiment A (recalibration.py): synthetic fixture 8 docs/24 Qs,
+  calibration RC01-12 / held-out RH01-12 disjoint, NOT human-reviewed.
+  Recalibrated BM25 threshold 5.014 (calibration only) vs original 9.107.
+  Held-out: no cutoff answer 1.0 unsupported-of-answered 0.333 skipped 0;
+  original answer 0.333 unsupported 0 skipped-answerable 0.5;
+  recalibrated answer 0.667 unsupported 0 skipped 0. Method smoke test,
+  not benchmark; human-reviewed collection still needed.
+- Report docs/dense_hybrid_recalibration_2026-12-18.md +
+  reports/dense_hybrid_recalibration_2026-12-18.json;
+  scripts/run_dense_hybrid_recalibration.py reproduces.
+- Tests: 126 -> 131 passed (+5). Calibration/held-out test untouched.
+  CI workflow still local only.
+- Next: owner label validation, human-reviewed independent collection,
+  merge decision remains owner's.
