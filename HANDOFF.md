@@ -119,3 +119,27 @@
   only (workflow permission missing).
 - Next: owner label validation, DeepEval pilot rerun on Windows host,
   validation-split runs, merge decision remains owner's.
+
+## 18 December 2026 — Live validation extended run (same branch)
+
+- BM25-only live run on validation split C01-C08 (dense/hybrid NOT run:
+  sentence-transformers/torch not installed in local venv; no fabricated
+  numbers). K=1/3/5/10 x 4 chunk configs: precision/recall/hit/MRR/nDCG,
+  context precision/recall, redundancy, context tokens, latency (incl.
+  BM25 index rebuild). 100/20 K=5: recall 0.917, MRR 0.867, redundancy
+  0.141, 466.5 tokens, ~1.81 ms. 150/20 reaches recall 1.0 at K=3 on
+  these 6 answerable questions — observation only, no config change.
+- Abstention at preserved BM25 threshold 9.107 (in-sample, same 8 Qs):
+  false-accept C06, false-abstain 0, balanced accuracy 0.75.
+- Fresh synthetic generalisation fixture (4 diverse fictional docs, 10
+  synthetic labelled Qs, NOT human-reviewed): BM25 recall@5 1.0, MRR
+  0.929; preserved threshold transfer failed (0/10 answered, 7 false
+  abstains) — BM25 score scale is corpus-dependent, per-collection
+  recalibration required. No recalibration/tuning performed.
+- Report: docs/validation_extended_2026-12-18.md +
+  reports/validation_extended_2026-12-18.json;
+  scripts/run_validation_extended.py reproduces.
+- Tests: 122 -> 126 passed (+4). Calibration/held-out untouched.
+  CI workflow still local only.
+- Next: dense/hybrid validation run with embeddings, owner label
+  validation, merge decision remains owner's.
