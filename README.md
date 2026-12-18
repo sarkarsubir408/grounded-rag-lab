@@ -94,6 +94,17 @@ The public-release validation record is in [reports/public_release/validation_re
     reports/                         Local historical records; exclude root-level files from public release
     docs/                            Architecture, provenance, experiments, and portfolio notes
 
+## Recovery baseline and M2 (18 December 2026)
+
+The later 146-test local checkpoint was lost; GitHub `main` (`ae5b45e`, 77
+tests) is the surviving baseline. Branch `feature/recovery-baseline-m2`
+confirms 77 tests before changes and 80 after, adds GitHub Actions CI
+(Python 3.11), and fixes duplicate auto passage IDs across PDF pages
+(explicit IDs preserved; duplicate explicit IDs now rejected). See
+[reconciliation](docs/reconciliation_2026-12-18.md),
+[investigation register](docs/investigation_register.md), and
+[HANDOFF.md](HANDOFF.md). Benchmarks and abstention calibration are unchanged.
+
 ## Licensing and provenance
 
 The MIT license applies only to the software files listed in [LICENSE](LICENSE). It does not license the corpus, documentation, reports, or other learning materials; see [CONTENT_NOTICE.md](CONTENT_NOTICE.md).

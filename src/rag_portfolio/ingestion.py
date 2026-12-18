@@ -37,17 +37,46 @@ def _frontmatter(text: str) -> tuple[dict[str, str], str]:
     return metadata, text[closing + 4 :].lstrip("\r\n")
 
 
-def _segments(text: str, document_id: str, page_number: int | None = None) -> tuple[TextSegment, ...]:
+def _segments(
+    text: str,
+    document_id: str,
+    page_number: int | None = None,
+    used_ids: set[str] | None = None,
+    next_auto_index: int = 1,
+) -> tuple[tuple[TextSegment, ...], int]:
+    """Split text into segments with document-unique passage IDs.
+
+    ``used_ids`` and ``next_auto_index`` are shared across PDF pages so auto
+    IDs keep increasing instead of restarting at ``p0001`` on every page.
+    Explicit marker IDs are preserved verbatim; a repeated explicit ID is an
+    error, and an auto ID that would collide with an explicit ID is skipped
+    forward. Single-page/text documents keep the historical numbering.
+    """
     segments: list[TextSegment] = []
     lines: list[str] = []
     heading_prefix: list[str] = []
     pending_id: str | None = None
+    seen: set[str] = used_ids if used_ids is not None else set()
+    auto_index = next_auto_index
 
     def flush() -> None:
-        nonlocal lines, pending_id
+        nonlocal lines, pending_id, auto_index
         content = " ".join(part.strip() for part in lines if part.strip()).strip()
         if content:
-            passage_id = pending_id or f"{document_id}:p{len(segments) + 1:04d}"
+            if pending_id is not None:
+                if pending_id in seen:
+                    raise DocumentIngestionError(
+                        f"Duplicate passage ID {pending_id!r} in document {document_id!r}; "
+                        "explicit passage IDs must be unique."
+                    )
+                passage_id = pending_id
+            else:
+                passage_id = f"{document_id}:p{auto_index:04d}"
+                while passage_id in seen:
+                    auto_index += 1
+                    passage_id = f"{document_id}:p{auto_index:04d}"
+                auto_index += 1
+            seen.add(passage_id)
             segments.append(TextSegment(passage_id, content, page_number))
         lines = []
         pending_id = None
@@ -73,7 +102,7 @@ def _segments(text: str, document_id: str, page_number: int | None = None) -> tu
     if heading_prefix:
         lines.extend(heading_prefix)
     flush()
-    return tuple(segments)
+    return tuple(segments), auto_index
 
 
 def parse_document(name: str, data: bytes) -> SourceDocument:
@@ -96,10 +125,14 @@ def parse_document(name: str, data: bytes) -> SourceDocument:
                 raise DocumentIngestionError(f"{name!r} is password-protected.")
             document_id = _slug(Path(name).stem) + "_" + hashlib.sha256(data).hexdigest()[:8]
             pages: list[TextSegment] = []
+            used_ids: set[str] = set()
+            next_auto_index = 1
             for page_number, page in enumerate(reader.pages, start=1):
                 page_text = page.extract_text() or ""
-                for segment in _segments(page_text, document_id, page_number):
-                    pages.append(segment)
+                page_segments, next_auto_index = _segments(
+                    page_text, document_id, page_number, used_ids, next_auto_index
+                )
+                pages.extend(page_segments)
             if not pages:
                 raise DocumentIngestionError(
                     f"No selectable text was found in {name!r}; scanned PDFs need OCR, which is not supported."
@@ -116,7 +149,7 @@ def parse_document(name: str, data: bytes) -> SourceDocument:
         raise DocumentIngestionError(f"{name!r} must be UTF-8 text.") from error
     metadata, text = _frontmatter(text)
     document_id = metadata.get("doc_id") or f"{_slug(Path(name).stem)}_{hashlib.sha256(data).hexdigest()[:8]}"
-    segments = _segments(text, document_id)
+    segments, _ = _segments(text, document_id)
     if not segments:
         raise DocumentIngestionError(f"No readable text was found in {name!r}.")
     return SourceDocument(

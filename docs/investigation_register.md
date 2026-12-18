@@ -1,0 +1,27 @@
+# Investigation register
+
+Single tracker for improvement investigations (Master Prompt §7). One row per
+investigation; do not duplicate. Statuses reflect surviving code at `ae5b45e`
+plus `feature/recovery-baseline-m2`. See
+`docs/reconciliation_2026-12-18.md` for context.
+
+| ID | Problem / limitation | Priority | Status | Next action |
+|----|----------------------|----------|--------|-------------|
+| M1 | No required-facts / evidence-recall layer; later label set lost | High | Pending rebuild | Rebuild label set with owner human validation, one example at a time (EL-style); never auto-approve |
+| M2 | Duplicate auto passage IDs across PDF pages; explicit-ID collisions | Medium | **Done** (this branch, 3 new tests) | Merge after owner review |
+| M3 | Top-K lacks evidence recall, context precision/recall, redundancy, token/latency | High | Partial | Extended metrics on validation split only; no held-out tuning |
+| M4a | Fixed-word chunking only | Medium-High | Partial | Compare token/sentence/recursive chunking; adopt only on measured benefit |
+| M4b | Per-word passage ownership tracking | Low | Pending | Passage-range ownership; measure memory/speed |
+| M5 | No reranker; candidate-pool headroom unknown | Medium-High | Not started | Candidate recall analysis first; reranker only if headroom exists |
+| M6 | Provisional abstention, tiny calibration set, no error analysis | High | Partial | False-accept/abstain analysis; recalibrate after any retrieval change |
+| M7 | Citation-ID existence ≠ semantic support | High | Not in surviving code | Claim-level verification prototype vs human-reviewed examples |
+| M8 | RAGAS/DeepEval decision pending; pilot never ran live | Medium | Investigated | Rerun surviving DeepEval pilot on Windows/Ollama host; retain custom evaluator meanwhile |
+| M9a | Both dense+BM25 scores always computed | Medium | Pending | Latency profiling + functional-equivalence check |
+| M9b | Embedding model/revision compatibility | Medium | Partial | Keep fingerprint invalidation; test model-change path |
+| M10 | No fresh-collection / prompt-injection / malformed-input suite | High | Partial | Independent collection evaluation, separate layer metrics |
+| M11 | In-memory index only | Conditional | Deferred | Only if corpus grows; measure before adding infrastructure |
+| M12 | No CI; README partly stale; ruff findings | Medium-High | Partial (CI added this branch) | Verify CI green on GitHub; fix ruff in a separate change |
+
+Dependencies: M1 labels → M3/M5/M6/M7 metrics; M2 provenance before
+relabelling; chunking/reranker/embedding changes invalidate M6 calibration;
+M7 before M8 comparison is meaningful; M11 only at scale.
