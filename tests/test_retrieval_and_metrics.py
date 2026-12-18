@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import ClassVar
+
 import numpy as np
 import pytest
 
@@ -9,7 +11,7 @@ from rag_portfolio.retrieval import build_index, reciprocal_rank_fusion, search
 
 
 class TokenVectorEncoder:
-    vocabulary = {"cat": 0, "dog": 1, "bird": 2, "animal": 3}
+    vocabulary: ClassVar[dict[str, int]] = {"cat": 0, "dog": 1, "bird": 2, "animal": 3}
 
     def encode(self, texts, **kwargs):
         vectors = np.zeros((len(texts), len(self.vocabulary)), dtype=np.float32)
@@ -64,3 +66,9 @@ def test_retrieval_metrics_have_expected_binary_definitions() -> None:
 
 def test_unanswerable_queries_are_not_assigned_retrieval_qrels() -> None:
     assert retrieval_metrics([hit("a", 1)], set(), (3,))["recall@3"] is None
+
+
+def test_duplicate_hits_consume_rank_without_gain():
+    values = retrieval_metrics([hit("a", 1), hit("a", 2)], {"a"}, (2,))
+    assert values["precision@2"] == 0.5
+    assert values["ndcg@2"] == 1.0

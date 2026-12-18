@@ -8,8 +8,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-import rag_portfolio.abstention as abstention
-import rag_portfolio.evaluation as evaluation
+from rag_portfolio import abstention, evaluation
 from rag_portfolio.models import SourceDocument, TextSegment
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]

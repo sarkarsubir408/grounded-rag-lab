@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -32,7 +34,7 @@ class FakeResponses:
         self.calls.append(kwargs)
         if self.error:
             raise self.error
-        return type("Response", (), {"output_text": self.output_text})()
+        return type("Response", (), {"output_text": self.output_text, "status": "completed"})()
 
 
 class FakeClient:
@@ -94,6 +96,21 @@ def test_openai_responses_adapter_wraps_provider_errors_without_retrying() -> No
         provider.generate("prompt")
     assert "private provider detail" not in str(error.value)
     assert len(response_capture.calls) == 1
+
+
+@pytest.mark.parametrize("fields", [
+    {}, {"status": "incomplete"}, {"status": "failed"},
+    {"status": "completed", "incomplete_details": {"reason": "max_output_tokens"}},
+    {"status": "completed", "error": "failed"},
+])
+def test_nonfinal_response_with_valid_citation_is_withheld(fields):
+    response = SimpleNamespace(output_text="Partial [S1]", **fields)
+    client = SimpleNamespace(responses=SimpleNamespace(create=lambda **kwargs: response))
+    index, model = index_fixture()
+    result = answer_question("evidence", index, model, "dense", {"dense": 0.5},
+                             OpenAIResponsesProvider("test", client))
+    assert result.status == "generation_error"
+    assert "Partial" not in result.answer
 
 
 def test_pipeline_abstains_without_calling_provider_below_threshold() -> None:

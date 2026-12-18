@@ -72,6 +72,25 @@ def test_calibration_requires_both_classes() -> None:
         calibrate_threshold([0.4, 0.5], [True, True])
 
 
+def test_nonfinite_scores_cannot_calibrate_or_authorize():
+    with pytest.raises(ValueError, match="finite"):
+        calibrate_threshold([float("nan"), 0.1], [True, False])
+    assert not is_sufficient(0.1, float("-inf"))
+    assert not is_sufficient(float("inf"), 0.1)
+
+
+def test_duplicate_questions_across_splits_rejected(tmp_path):
+    import json
+
+    path = tmp_path / "questions.json"
+    path.write_text(json.dumps({"questions": [
+        {"id": "C1", "question": "Where?", "split": "validation"},
+        {"id": "T1", "question": " WHERE? ", "split": "test"},
+    ]}))
+    with pytest.raises(ValueError, match="disjoint"):
+        load_questions(path)
+
+
 def test_corpus_specific_calibration_is_bound_to_content_and_validation_split() -> None:
     class Encoder:
         def encode(self, texts, **kwargs):
@@ -98,6 +117,12 @@ def test_corpus_specific_calibration_is_bound_to_content_and_validation_split() 
     assert result["test_split_used_for_calibration"] is False
     assert result["calibration_top_k"] == CALIBRATION_TOP_K == 5
     assert "2 validation questions" in result["dataset_status"]
+    sentence = calibrate_abstention_thresholds([document], questions, Encoder(), 60, strategy="sentence")
+    assert sentence["chunking_strategy"] == "sentence"
+    with pytest.raises(ValueError, match="human-reviewed"):
+        calibrate_abstention_thresholds(
+            [document], [{**questions[0], "review_decision": None}, questions[1]], Encoder(), 60
+        )
     assert set(result["retrievers"]) == {"dense", "bm25", "hybrid"}
 
     with pytest.raises(ValueError, match="validation"):

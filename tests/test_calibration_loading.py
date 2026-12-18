@@ -6,7 +6,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from rag_portfolio.calibration import REQUIRED_RETRIEVERS, load_calibration_thresholds
+from rag_portfolio.calibration import (
+    REQUIRED_RETRIEVERS,
+    load_calibration_thresholds,
+    validate_calibration,
+)
 from rag_portfolio.config import Settings
 from rag_portfolio.ingestion import documents_fingerprint, load_documents_from_directory
 from rag_portfolio.models import ChunkRecord
@@ -61,6 +65,23 @@ def test_public_release_calibration_loads_all_expected_thresholds(monkeypatch) -
     assert set(thresholds) == set(REQUIRED_RETRIEVERS)
     assert thresholds == EXPECTED_THRESHOLDS
     assert "provisional" in status
+
+
+def test_session_calibration_must_match_current_strategy_model_and_rrf(monkeypatch):
+    settings = app_settings(monkeypatch)
+    payload = json.loads((PROJECT_ROOT / settings.calibration_file).read_text(encoding="utf-8"))
+    options = {
+        "corpus_fingerprint": payload["corpus_fingerprint"],
+        "embedding_model": settings.embedding_model_name,
+        "embedding_revision": settings.embedding_model_revision,
+        "rrf_constant": settings.rrf_constant,
+        "chunking_strategy": "sentence",
+    }
+    assert not validate_calibration(payload, **options)[0]
+    payload["chunking_strategy"] = "sentence"
+    assert validate_calibration(payload, **options)[0] == EXPECTED_THRESHOLDS
+    for field in ("embedding_model", "embedding_revision", "rrf_constant"):
+        assert not validate_calibration(payload, **{**options, field: "changed"})[0]
 
 
 def test_each_retrieval_method_uses_its_loaded_threshold(monkeypatch) -> None:

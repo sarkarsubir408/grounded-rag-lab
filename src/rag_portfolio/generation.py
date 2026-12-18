@@ -26,7 +26,7 @@ class OpenAIResponsesProvider:
     @classmethod
     def from_settings(
         cls, settings: Settings, user_authorized_this_call: bool
-    ) -> "OpenAIResponsesProvider":
+    ) -> OpenAIResponsesProvider:
         settings.validate_live_call(user_authorized_this_call)
         from openai import OpenAI
 
@@ -45,7 +45,13 @@ class OpenAIResponsesProvider:
                 store=False,
                 max_output_tokens=600,
             )
+            if (getattr(response, "status", None) != "completed"
+                    or getattr(response, "incomplete_details", None) is not None
+                    or getattr(response, "error", None) is not None):
+                raise GenerationError("The OpenAI response did not complete successfully.")
             text = getattr(response, "output_text", "")
+        except GenerationError:
+            raise
         except Exception as error:
             # Do not expose request headers, credentials, or provider internals in the UI.
             raise GenerationError(

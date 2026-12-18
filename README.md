@@ -15,11 +15,29 @@ The results are specific to this small corpus and reviewed dataset. Six manual S
 
 ## Setup (Python 3.11)
 
+Windows (PowerShell):
+
     py -3.11 -m venv .venv
     .\.venv\Scripts\Activate.ps1
     python -m pip install --upgrade pip
     python -m pip install -r requirements.txt
     Copy-Item .env.example .env
+
+Linux / macOS:
+
+    python3.11 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install --upgrade pip
+    python -m pip install -r requirements.txt
+    cp .env.example .env
+
+Python 3.11 is the validated target (`requires-python >=3.11,<3.12`).
+Dependencies in `requirements.txt` are exact-pinned; there is no lockfile
+with hashes yet, so a fresh install resolves transitive dependencies at
+install time. Invalid configuration values (unknown provider, non-positive
+timeout/RRF constant, malformed numbers/booleans, empty embedding or
+calibration settings) fail fast with a `ConfigurationError` naming the
+setting, instead of failing later inside a request.
 
 The embedding model name and revision are pinned in .env.example. First use may download model weights. For offline execution after packages and model weights are cached, set HF_HUB_OFFLINE=1.
 
@@ -78,7 +96,8 @@ The project owner recorded the following results on Windows 11 with Python 3.11.
 
 The manual check covers one answer and its citation. Hosted OpenAI API inference and comprehensive answer quality remain unverified.
 
-The public-release validation record is in [reports/public_release/validation_results.md](reports/public_release/validation_results.md). Root-level reports outside `reports/public_release/` are local historical records, not active public-release workflows or current benchmark results, and are excluded from the recommended first-public-commit file list. `scripts/run_legacy_comparison.py`, `data/evaluation/legacy_ground_truth.json`, and `data/evaluation/legacy_historical_metrics.json` remain local archival material only; they depend on the removed baseline corpus or notebook and are excluded from the public-release file list.
+See the [public-release record](reports/public_release/validation_results.md).
+The dated JSON files directly under `reports/` contain separate validation and synthetic experiments.
 
 ## Project layout
 
@@ -93,6 +112,25 @@ The public-release validation record is in [reports/public_release/validation_re
     reports/public_release/          Current retrieval and calibration artifacts
     reports/                         Local historical records; exclude root-level files from public release
     docs/                            Architecture, provenance, experiments, and portfolio notes
+
+## Recovery and PR audit
+
+This branch rebuilds work from `ae5b45e`. The original 146-test checkout remains missing.
+On Python 3.11, the audit reproduced 131 passes at `babd5fc` and 171 after fixes.
+See [HANDOFF](HANDOFF.md) for measured results, [investigations](docs/investigation_register.md)
+for remaining work and [Actions](https://github.com/sarkarsubir408/grounded-rag-lab/actions) for CI.
+
+- The CLI and app share calibration checks. Hybrid K=5, 100/20 fixed-word chunks and
+  the shipped thresholds remain the defaults. `RAG_CHUNKING_STRATEGY=sentence` requires
+  matching calibration for generation. The lexical reranker is an evaluation utility.
+- Explicit passage IDs are reserved across the document. Duplicate markers are rejected.
+  References to previously ambiguous PDFs require review and recalibration.
+- Required-fact examples are drafts awaiting human review. The claim evaluator
+  measures lexical overlap. The production validator checks source IDs only.
+- The optional local index uses an unsigned checksum. Load trusted files only.
+  The DeepEval pilot is still blocked before live scoring.
+
+See the [study guide](docs/study_guide.md) and [interview Q&A](docs/interview_qa.md).
 
 ## Licensing and provenance
 

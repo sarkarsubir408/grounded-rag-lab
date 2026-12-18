@@ -104,3 +104,86 @@ def test_multiple_uploads_and_unsupported_files() -> None:
 def test_file_size_limit_is_enforced_with_clear_error() -> None:
     with pytest.raises(DocumentIngestionError, match=r"exceeds the 15 MiB upload limit"):
         parse_document("huge.txt", b"x" * (15 * 1024 * 1024 + 1))
+
+
+def make_multi_page_pdf(page_texts: list[str]) -> bytes:
+    writer = PdfWriter()
+    for text in page_texts:
+        page = writer.add_blank_page(width=612, height=792)
+        font = DictionaryObject(
+            {
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+            }
+        )
+        page[NameObject("/Resources")] = DictionaryObject(
+            {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})}
+        )
+        stream = DecodedStreamObject()
+        stream.set_data(f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode("latin-1"))
+        page[NameObject("/Contents")] = writer._add_object(stream)
+    output = io.BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
+def test_multi_page_pdf_passage_ids_are_unique_across_pages() -> None:
+    document = parse_document(
+        "multi.pdf",
+        make_multi_page_pdf(["first page evidence", "second page evidence", "third page evidence"]),
+    )
+    ids = [segment.passage_id for segment in document.segments]
+    assert len(ids) == 3
+    assert len(set(ids)) == 3, f"duplicate passage IDs across pages: {ids}"
+    assert [segment.page_number for segment in document.segments] == [1, 2, 3]
+    # First page keeps the historical numbering for compatibility.
+    assert ids[0].endswith(":p0001")
+    assert ids[1].endswith(":p0002")
+    assert ids[2].endswith(":p0003")
+
+
+def test_duplicate_explicit_passage_ids_are_rejected() -> None:
+    markdown = b"""---
+doc_id: dup_doc
+---
+<!-- passage_id: same-id -->
+First evidence.
+
+<!-- passage_id: same-id -->
+Second evidence.
+"""
+    with pytest.raises(DocumentIngestionError, match="Duplicate passage ID"):
+        parse_document("dup.md", markdown)
+
+
+def test_auto_passage_id_does_not_collide_with_explicit_id() -> None:
+    markdown = b"""---
+doc_id: mix_doc
+---
+<!-- passage_id: mix_doc:p0002 -->
+Explicit evidence.
+
+Auto evidence paragraph.
+"""
+    document = parse_document("mix.md", markdown)
+    ids = [segment.passage_id for segment in document.segments]
+    assert ids[0] == "mix_doc:p0002"
+    assert len(set(ids)) == len(ids)
+
+
+def test_later_explicit_id_reserved_before_numbering():
+    text = b"---\ndoc_id: d\n---\nAuto\n\n<!-- passage_id: d:p0001 -->\n# Title\nBody"
+    segments = parse_document("d.md", text).segments
+    assert [s.passage_id for s in segments] == ["d:p0002", "d:p0001"]
+    assert segments[-1].text == "Title Body"
+
+
+def test_mixed_markers_keep_original_segment_positions():
+    text = b"---\ndoc_id: d\n---\n<!-- passage_id: custom -->\nFirst\n\nSecond"
+    assert [s.passage_id for s in parse_document("d.md", text).segments] == ["custom", "d:p0002"]
+
+
+def test_empty_explicit_marker_cannot_disappear():
+    with pytest.raises(DocumentIngestionError, match="without text"):
+        parse_document("d.md", b"Body\n<!-- passage_id: empty -->")

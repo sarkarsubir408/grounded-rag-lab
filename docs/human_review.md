@@ -30,7 +30,7 @@ The optional [`scripts/run_one_answer_review.py`](../scripts/run_one_answer_revi
   python scripts/run_one_answer_review.py --question-id T01 --authorize-local-call
   ```
 
-The record includes the configured model and empty human-rating fields for correctness, contextual relevance, and faithfulness. Read the answer and cited passages before completing the ratings. Keep the record as a local review artifact.
+When calibration fails the CLI records `uncalibrated` with a null model and skips provider creation. Otherwise it records the configured model. Read the answer and cited passages before completing the empty human-rating fields. Keep the record local.
 
 Automated generation tests use mocks. A local Ollama API smoke check with thinking enabled returned a clean final answer. A citation ID confirms that the cited chunk was retrieved. A reviewer must inspect the passage to judge whether it supports each answer claim.
 

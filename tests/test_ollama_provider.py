@@ -18,7 +18,11 @@ from rag_portfolio.config import (
     LiveCallsDisabledError,
     Settings,
 )
-from rag_portfolio.generation import GenerationError, OpenAIResponsesProvider, create_generation_provider
+from rag_portfolio.generation import (
+    GenerationError,
+    OpenAIResponsesProvider,
+    create_generation_provider,
+)
 from scripts import run_one_answer_review
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -39,7 +43,7 @@ def clean_settings(monkeypatch):
     for key in (
         "RAG_ENABLE_LIVE_API", "RAG_GENERATION_PROVIDER", "OPENAI_API_KEY", "OPENAI_MODEL",
         "OPENAI_TIMEOUT_SECONDS", "ABSTENTION_CALIBRATION_FILE", "EMBEDDING_MODEL_NAME",
-        "EMBEDDING_MODEL_REVISION", "RRF_CONSTANT",
+        "EMBEDDING_MODEL_REVISION", "RRF_CONSTANT", "RAG_CHUNKING_STRATEGY",
     ):
         monkeypatch.delenv(key, raising=False)
 
@@ -232,6 +236,7 @@ def test_streamlit_validates_ollama_output_and_consumes_consent(
     assert_status(app, status)
     if done_reason == "length":
         assert all(content not in item.value for item in app.markdown)
+        assert all(content not in item.value for item in app.text)
     connect.assert_called_once()
     assert app.checkbox[0].value is False
 
@@ -274,6 +279,58 @@ def test_cli_requires_matching_consent(transport, monkeypatch, ollama_enabled, a
     with pytest.raises(SystemExit, match="2"):
         run_one_answer_review.main()
     connect.assert_not_called()
+
+
+@pytest.mark.parametrize("change", [
+    "invalid_json", "encoding", "corpus_fingerprint", "embedding_revision", "embedding_model",
+    "calibration_top_k", "rrf_constant", "chunking_strategy", "test_split_used_for_calibration",
+    "nonfinite", "oversized",
+])
+def test_review_calibration_failure_never_constructs_provider(
+    change, monkeypatch, review_workspace, ollama_enabled,
+):
+    path = run_one_answer_review.PROJECT_ROOT / CALIBRATION_FILE
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if change in ("invalid_json", "encoding"):
+        path.write_bytes(b"{" if change == "invalid_json" else b"\xff")
+    else:
+        if change in ("nonfinite", "oversized"):
+            payload["retrievers"]["hybrid"]["threshold"] = (
+                float("-inf") if change == "nonfinite" else 10**400
+            )
+        else:
+            payload[change] = True if change == "test_split_used_for_calibration" else "stale"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+    factory = Mock()
+    monkeypatch.setattr(run_one_answer_review, "create_generation_provider", factory)
+    monkeypatch.setattr(sys, "argv", ["review", "--question-id", "T01", "--authorize-local-call"])
+    run_one_answer_review.main()
+    factory.assert_not_called()
+    assert json.loads(review_workspace.read_text(encoding="utf-8"))["answer_result"]["status"] == "uncalibrated"
+
+
+def test_sentence_setting_rejects_fixed_calibration_and_stale_index(monkeypatch, ollama_enabled):
+    app = start_app(monkeypatch)
+    assert len(app.checkbox) == 1
+    monkeypatch.setenv("RAG_CHUNKING_STRATEGY", "sentence")
+    app.run()
+    assert not app.checkbox and app.button[1].disabled
+    app.button[0].click().run()
+    submit(app, "Grounded question")
+    assert_status(app, "uncalibrated")
+
+
+def test_answer_markdown_is_inert(transport, monkeypatch, ollama_enabled):
+    _, _, response = transport
+    answer = "![remote](https://example.invalid/image) [S1]"
+    response.read.return_value = json.dumps({
+        "done": True, "done_reason": "stop", "message": {"content": answer},
+    }).encode()
+    app = start_app(monkeypatch)
+    app.checkbox[0].check()
+    submit(app, "Grounded question")
+    assert any(item.value == answer for item in app.text)
+    assert all(answer not in item.value for item in app.markdown)
 
 
 @pytest.mark.parametrize("enabled, question_id", [(False, "T01"), (True, "C01")])

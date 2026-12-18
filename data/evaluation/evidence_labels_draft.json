@@ -1,0 +1,15 @@
+{
+  "status": "DRAFT - pending owner human validation; NOT human-reviewed ground truth",
+  "note": "Example fixture showing the required-facts format only. Do not use for benchmark claims until Subir validates each label (EL-style, one at a time).",
+  "questions": [
+    {
+      "id": "DRAFT-EL-01",
+      "answerable": true,
+      "required_facts": [
+        {"fact_id": "F1", "description": "Example single-passage fact", "support_groups": [[["example_doc", "example_doc:p0001"]]]},
+        {"fact_id": "F2", "description": "Example multi-passage fact (both passages required) with an alternative", "support_groups": [[["example_doc", "example_doc:p0002"], ["example_doc", "example_doc:p0003"]], [["example_doc", "example_doc:p0004"]]]}
+      ]
+    },
+    {"id": "DRAFT-EL-02", "answerable": false, "required_facts": []}
+  ]
+}

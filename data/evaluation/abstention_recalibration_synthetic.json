@@ -1,0 +1,367 @@
+{
+  "fixture_status": "SYNTHETIC labelled fixture created 2026-12-18 for per-collection abstention recalibration experiment A. NOT human-reviewed. NOT a benchmark claim. Calibration and held-out splits are disjoint; held-out is never used for calibration.",
+  "documents": [
+    {
+      "document_id": "synth_cooking",
+      "name": "synth_cooking.md",
+      "segments": [
+        {
+          "passage_id": "cook-01",
+          "text": "To make sourdough starter, mix equal weights of flour and water, cover loosely, and feed daily with fresh flour and water. Bubbles and a tangy smell indicate active fermentation after several days."
+        },
+        {
+          "passage_id": "cook-02",
+          "text": "Resting cooked steak for ten minutes allows juices to redistribute through the meat. Slicing immediately loses more juice onto the board."
+        }
+      ]
+    },
+    {
+      "document_id": "synth_astronomy",
+      "name": "synth_astronomy.md",
+      "segments": [
+        {
+          "passage_id": "astro-01",
+          "text": "A transit occurs when a planet passes in front of its star from the observer viewpoint, causing a small periodic dip in measured starlight. Transit depth estimates the planet radius relative to the star."
+        },
+        {
+          "passage_id": "astro-02",
+          "text": "The Moon orbits Earth in about 27.3 days relative to distant stars, called the sidereal month. The phase cycle, the synodic month, lasts about 29.5 days."
+        }
+      ]
+    },
+    {
+      "document_id": "synth_finance",
+      "name": "synth_finance.md",
+      "segments": [
+        {
+          "passage_id": "fin-01",
+          "text": "Compound interest earns returns on both the original principal and previously accumulated interest. More frequent compounding increases the effective annual rate for the same nominal rate."
+        },
+        {
+          "passage_id": "fin-02",
+          "text": "A diversified portfolio spreads investments across assets whose returns do not move perfectly together, reducing overall volatility for a given expected return."
+        }
+      ]
+    },
+    {
+      "document_id": "synth_garden",
+      "name": "synth_garden.md",
+      "segments": [
+        {
+          "passage_id": "gard-01",
+          "text": "Tomato seedlings need strong light to avoid leggy stems. Transplant them outdoors only after the last frost, burying part of the stem so extra roots form."
+        },
+        {
+          "passage_id": "gard-02",
+          "text": "Compost improves soil structure and adds slow-release nutrients. Mulch around plants conserves moisture and suppresses weeds during dry weather."
+        }
+      ]
+    },
+    {
+      "document_id": "synth_weather",
+      "name": "synth_weather.md",
+      "segments": [
+        {
+          "passage_id": "wea-01",
+          "text": "A cold front forms when dense cold air pushes under warmer air, often producing a narrow band of showers and a sharp temperature drop behind the front."
+        },
+        {
+          "passage_id": "wea-02",
+          "text": "Relative humidity compares the water vapour present in air with the maximum possible at that temperature. Warm air can hold more vapour than cold air."
+        }
+      ]
+    },
+    {
+      "document_id": "synth_music",
+      "name": "synth_music.md",
+      "segments": [
+        {
+          "passage_id": "mus-01",
+          "text": "In a major scale the pattern of whole and half steps is whole whole half whole whole whole half, which gives the scale its bright character."
+        },
+        {
+          "passage_id": "mus-02",
+          "text": "A metronome marks a steady tempo in beats per minute. Practising slowly with a metronome helps musicians keep even timing before increasing speed."
+        }
+      ]
+    },
+    {
+      "document_id": "synth_cycling",
+      "name": "synth_cycling.md",
+      "segments": [
+        {
+          "passage_id": "cyc-01",
+          "text": "Checking tyre pressure before a ride reduces rolling resistance and puncture risk. Worn brake pads should be replaced before they damage the wheel rims."
+        },
+        {
+          "passage_id": "cyc-02",
+          "text": "A lower gear makes pedalling easier on steep climbs by trading speed for torque at the rear wheel, helping riders maintain cadence uphill."
+        }
+      ]
+    },
+    {
+      "document_id": "synth_library",
+      "name": "synth_library.md",
+      "segments": [
+        {
+          "passage_id": "lib-01",
+          "text": "Interlibrary loan lets readers borrow books held by other libraries. Requests usually need the title, author, and publication year to identify the edition."
+        },
+        {
+          "passage_id": "lib-02",
+          "text": "Reference books such as encyclopaedias and atlases are normally kept in the reading room and cannot be borrowed for home use."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "RC01",
+      "split": "calibration",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_cooking",
+          "passage_id": "cook-01"
+        }
+      ],
+      "question": "How often should a sourdough starter be fed with flour and water?"
+    },
+    {
+      "id": "RC02",
+      "split": "calibration",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_astronomy",
+          "passage_id": "astro-01"
+        }
+      ],
+      "question": "Why does starlight dip periodically during a planetary transit?"
+    },
+    {
+      "id": "RC03",
+      "split": "calibration",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_finance",
+          "passage_id": "fin-01"
+        }
+      ],
+      "question": "What does compound interest earn returns on besides the principal?"
+    },
+    {
+      "id": "RC04",
+      "split": "calibration",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_garden",
+          "passage_id": "gard-01"
+        }
+      ],
+      "question": "When can tomato seedlings be transplanted outdoors?"
+    },
+    {
+      "id": "RC05",
+      "split": "calibration",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_weather",
+          "passage_id": "wea-01"
+        }
+      ],
+      "question": "What happens when a cold front pushes under warmer air?"
+    },
+    {
+      "id": "RC06",
+      "split": "calibration",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_music",
+          "passage_id": "mus-01"
+        }
+      ],
+      "question": "What is the whole and half step pattern of a major scale?"
+    },
+    {
+      "id": "RC07",
+      "split": "calibration",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_cycling",
+          "passage_id": "cyc-01"
+        }
+      ],
+      "question": "Why check tyre pressure before a cycling ride?"
+    },
+    {
+      "id": "RC08",
+      "split": "calibration",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_library",
+          "passage_id": "lib-01"
+        }
+      ],
+      "question": "What details does an interlibrary loan request usually need?"
+    },
+    {
+      "id": "RC09",
+      "split": "calibration",
+      "answerable": false,
+      "evidence": [],
+      "question": "What is the exact stock price of the fictional company in these documents?"
+    },
+    {
+      "id": "RC10",
+      "split": "calibration",
+      "answerable": false,
+      "evidence": [],
+      "question": "Which telescope model do the documents recommend for beginners?"
+    },
+    {
+      "id": "RC11",
+      "split": "calibration",
+      "answerable": false,
+      "evidence": [],
+      "question": "What salary does the document say a librarian earns each year?"
+    },
+    {
+      "id": "RC12",
+      "split": "calibration",
+      "answerable": false,
+      "evidence": [],
+      "question": "How many Olympic medals did the cyclist in the documents win?"
+    },
+    {
+      "id": "RH01",
+      "split": "held_out",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_cooking",
+          "passage_id": "cook-02"
+        }
+      ],
+      "question": "Why rest cooked steak for ten minutes before slicing it?"
+    },
+    {
+      "id": "RH02",
+      "split": "held_out",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_astronomy",
+          "passage_id": "astro-02"
+        }
+      ],
+      "question": "How long is the synodic month compared with the sidereal month?"
+    },
+    {
+      "id": "RH03",
+      "split": "held_out",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_finance",
+          "passage_id": "fin-02"
+        }
+      ],
+      "question": "How does a diversified portfolio reduce overall volatility?"
+    },
+    {
+      "id": "RH04",
+      "split": "held_out",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_garden",
+          "passage_id": "gard-02"
+        }
+      ],
+      "question": "What does mulch around plants do during dry weather?"
+    },
+    {
+      "id": "RH05",
+      "split": "held_out",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_weather",
+          "passage_id": "wea-02"
+        }
+      ],
+      "question": "What does relative humidity compare in air at a temperature?"
+    },
+    {
+      "id": "RH06",
+      "split": "held_out",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_music",
+          "passage_id": "mus-02"
+        }
+      ],
+      "question": "How does practising with a metronome help musicians timing?"
+    },
+    {
+      "id": "RH07",
+      "split": "held_out",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_cycling",
+          "passage_id": "cyc-02"
+        }
+      ],
+      "question": "Why does a lower gear help pedalling on steep climbs?"
+    },
+    {
+      "id": "RH08",
+      "split": "held_out",
+      "answerable": true,
+      "evidence": [
+        {
+          "doc_id": "synth_library",
+          "passage_id": "lib-02"
+        }
+      ],
+      "question": "Which reference books cannot be borrowed for home use?"
+    },
+    {
+      "id": "RH09",
+      "split": "held_out",
+      "answerable": false,
+      "evidence": [],
+      "question": "What is the exact population of the town mentioned in the documents?"
+    },
+    {
+      "id": "RH10",
+      "split": "held_out",
+      "answerable": false,
+      "evidence": [],
+      "question": "Which brand of bicycle helmet do the documents recommend buying?"
+    },
+    {
+      "id": "RH11",
+      "split": "held_out",
+      "answerable": false,
+      "evidence": [],
+      "question": "What temperature will it reach tomorrow according to the documents?"
+    },
+    {
+      "id": "RH12",
+      "split": "held_out",
+      "answerable": false,
+      "evidence": [],
+      "question": "Who composed the symphony described in the documents?"
+    }
+  ]
+}
