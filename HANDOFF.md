@@ -1,5 +1,28 @@
 # HANDOFF
 
+## 18 December 2026 — Persistence wiring + hash lockfile (PR #2 branch)
+
+Engineering hygiene on `feature/headroom-chunking-measurement`; defaults,
+calibration, benchmarks, held-out untouched. Tests 179 -> 185 passed,
+ruff clean.
+
+- M11 wired opt-in: `src/rag_portfolio/index_cache.py` +
+  `RAG_INDEX_CACHE_DIR` in app/config. Unset = in-memory build, no disk.
+  Cache hit requires exact chunk-set + model/revision match; corrupt or
+  mismatched entries rebuild (`rebuilt-after-cache-miss`), never trusted.
+- Load-vs-rebuild measured (`scripts/run_persistence_benchmark.py`,
+  `reports/persistence_load_vs_rebuild_2026-12-18.json`,
+  `docs/persistence_and_lockfile_2026-12-18.md`): synthetic 100/1,000/
+  5,000 chunks, load 5.46/58.69/316.68 ms vs rebuild 16.68/180.53/
+  854.62 ms (2.7-3.1x). Hashing encoder used — fastembed model download
+  timed out here — so speedup is a lower bound; rerun `--fastembed`
+  where model available. Decision: keep opt-in, default in-memory.
+- M12 hash lockfile: `requirements.lock.txt`, 84 packages, Python 3.11,
+  uv-compiled with hashes from requirements.txt + ruff pin; torch and
+  nvidia-* excluded (CI installs torch CPU wheel first). CI now installs
+  `--require-hashes -r requirements.lock.txt`.
+- Next: M1 human evidence-label validation with owner.
+
 ## 18 December 2026 — Headroom + chunking measurement (branch `feature/headroom-chunking-measurement`)
 
 From `main` `64d84de` (171 tests, PR #1 merged, CI green). Validation

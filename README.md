@@ -32,9 +32,11 @@ Linux / macOS:
     cp .env.example .env
 
 Python 3.11 is the validated target (`requires-python >=3.11,<3.12`).
-Dependencies in `requirements.txt` are exact-pinned; there is no lockfile
-with hashes yet, so a fresh install resolves transitive dependencies at
-install time. Invalid configuration values (unknown provider, non-positive
+Dependencies in `requirements.txt` are exact-pinned, and
+`requirements.lock.txt` is a hash-verified transitive lock for Python 3.11
+(84 packages; `torch`/CUDA excluded — CI installs the CPU wheel first).
+Install it with `python -m pip install --require-hashes -r
+requirements.lock.txt`. See `docs/persistence_and_lockfile_2026-12-18.md`. Invalid configuration values (unknown provider, non-positive
 timeout/RRF constant, malformed numbers/booleans, empty embedding or
 calibration settings) fail fast with a `ConfigurationError` naming the
 setting, instead of failing later inside a request.
@@ -69,7 +71,7 @@ Git checks out `data/corpus/*.md` with LF line endings on every platform to pres
 
     streamlit run streamlit_app.py
 
-Choose the bundled corpus or upload TXT, Markdown, and text-based PDF documents, then build the in-memory index. Retrieval works without OpenAI credentials. For uploaded documents, answer generation remains blocked until a human-reviewed validation set for that corpus is calibrated.
+Choose the bundled corpus or upload TXT, Markdown, and text-based PDF documents, then build the index (in-memory by default; opt-in disk cache via `RAG_INDEX_CACHE_DIR`). Retrieval works without OpenAI credentials. For uploaded documents, answer generation remains blocked until a human-reviewed validation set for that corpus is calibrated.
 
 ### Enable generation
 
