@@ -1,5 +1,56 @@
 # HANDOFF
 
+## PR #2 audit from a68b110
+
+Python 3.11 baseline 185 passed. After fixes 194 passed with Ruff clean.
+Both CPU torch and the remaining 80 pins installed with hashes in a fresh
+environment. Uploads bypass cache. Bundled cache keys cover provenance.
+Measurement scripts preserve historical reports and write to reports/local.
+Validation replay with FastEmbed 0.10.0 matched all 144 query rows, 96
+summary rows and 12 headroom groups within 1e-12. No decision changed.
+Review the draft labels with the owner before evidence-based tuning.
+
+## 18 December 2026 — Persistence wiring + hash lockfile (PR #2 branch)
+
+Engineering hygiene on `feature/headroom-chunking-measurement`; defaults,
+calibration, benchmarks, held-out untouched. Tests 179 -> 185 passed,
+ruff clean.
+
+- M11 wired opt-in: `src/rag_portfolio/index_cache.py` +
+  `RAG_INDEX_CACHE_DIR` in app/config. Unset = in-memory build, no disk.
+  Cache hit requires exact chunk-set + model/revision match; corrupt or
+  mismatched entries rebuild (`rebuilt-after-cache-miss`), never trusted.
+- Load-vs-rebuild measured (`scripts/run_persistence_benchmark.py`,
+  `reports/persistence_load_vs_rebuild_2026-12-18.json`,
+  `docs/persistence_and_lockfile_2026-12-18.md`): synthetic 100/1,000/
+  5,000 chunks, load 5.46/58.69/316.68 ms vs rebuild 16.68/180.53/
+  854.62 ms (2.7-3.1x). Hashing encoder used — fastembed model download
+  timed out here — no general speedup bound; rerun `--fastembed`
+  where model available. Decision: keep opt-in, default in-memory.
+- Original 84-pin file included GPU packages. Superseded by the hash-verified
+  CPU install above.
+- Next: M1 human evidence-label validation with owner.
+
+## 18 December 2026 — Headroom + chunking measurement (branch `feature/headroom-chunking-measurement`)
+
+From `main` `64d84de` (171 tests, PR #1 merged, CI green). Validation
+split only; held-out, defaults, calibration untouched. New
+`src/rag_portfolio/headroom.py` (oracle pool ceiling/headroom +
+strategy comparison), `scripts/run_headroom_chunking.py`,
+`reports/headroom_chunking_2026-12-18.json`,
+`docs/headroom_chunking_2026-12-18.md`, +8 tests.
+
+- M5 decision: at production 100/20 dense/hybrid recall@5 = 1.000,
+  oracle pool-10/20 recall headroom = 0.000 (BM25 +0.083 from C05
+  ranks 5/6). Lexical reranker hurts (recall@5 → 0.750). Cross-encoder
+  NOT justified now; re-measure on larger human-reviewed collection.
+  Corpus is tiny (27 chunks at 100/20; pool-20 = 74% of corpus).
+- M4a decision: sentence chunking mean recall@5 0.972 vs fixed-word
+  0.921 over 12 cells (wins 7, ties 3, loses 2), but both losses are
+  production 100/20 dense/hybrid (1.000 → 0.917). Keep opt-in, do NOT
+  adopt as default; adoption would need M1 labels + recalibration.
+- Next: M1 human evidence-label validation with owner.
+
 ## PR #1 audit after the recovery increments
 
 Audited `babd5fc94d1878037e10195ed6403de3b3b48cc0` in a fresh Linux Python

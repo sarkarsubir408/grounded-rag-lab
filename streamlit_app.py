@@ -20,6 +20,12 @@ from rag_portfolio.config import ConfigurationError, Settings
 from rag_portfolio.embeddings import load_embedding_model
 from rag_portfolio.evaluation import CALIBRATION_TOP_K, calibrate_abstention_thresholds
 from rag_portfolio.generation import create_generation_provider
+from rag_portfolio.index_cache import (
+    CACHE_SOURCE_HIT,
+    CACHE_SOURCE_REBUILT,
+    CACHE_SOURCE_UNAVAILABLE,
+    get_or_build_index,
+)
 from rag_portfolio.ingestion import (
     DocumentIngestionError,
     documents_fingerprint,
@@ -27,7 +33,7 @@ from rag_portfolio.ingestion import (
     load_uploaded_documents,
 )
 from rag_portfolio.pipeline import answer_question
-from rag_portfolio.retrieval import build_index, search
+from rag_portfolio.retrieval import search
 
 st.set_page_config(page_title="Grounded RAG Lab", page_icon="🔎", layout="wide")
 st.title("Grounded RAG Lab")
@@ -103,11 +109,23 @@ if st.button("Build or refresh index", type="primary", disabled=not active_docum
     try:
         encoder = get_model(settings.embedding_model_name, settings.embedding_model_revision)
         chunks = create_chunk_records(active_documents, 100, 20, strategy=settings.chunking_strategy)
-        index = build_index(chunks, encoder)
+        # Opt-in disk cache (RAG_INDEX_CACHE_DIR); unset = in-memory build.
+        index, index_source = get_or_build_index(
+            chunks,
+            encoder,
+            (settings.index_cache_dir or None) if corpus_mode == "Bundled project corpus" else None,
+            settings.embedding_model_name,
+            settings.embedding_model_revision,
+        )
         st.session_state["rag_index"] = index
         st.session_state["rag_index_signature"] = index_signature
         st.session_state["rag_document_count"] = len(active_documents)
-        st.success(f"Indexed {len(active_documents)} document(s) into {len(chunks)} chunks.")
+        source_note = {
+            CACHE_SOURCE_HIT: " (loaded from opt-in disk cache)",
+            CACHE_SOURCE_REBUILT: " (cache entry rebuilt)",
+            CACHE_SOURCE_UNAVAILABLE: " (cache unavailable, using memory only)",
+        }.get(index_source, "")
+        st.success(f"Indexed {len(active_documents)} document(s) into {len(chunks)} chunks{source_note}.")
     except Exception:  # noqa: BLE001 - UI boundary, never expose provider details
         st.error("Indexing failed. Check document content and the configured embedding model.")
 
@@ -245,4 +263,4 @@ if run_query:
             st.error("The request could not be completed. Check the index and provider settings.")
 
 st.divider()
-st.caption("This demo uses an in-memory index and provisional calibration labels. A valid chunk citation proves that the chunk was retrieved; human review is still needed to verify semantic support.")
+st.caption("This demo uses an in-memory index (opt-in bundled corpus cache via RAG_INDEX_CACHE_DIR) and provisional calibration labels. A valid chunk citation proves that the chunk was retrieved; human review is still needed to verify semantic support.")

@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-18",
+  "corpus": "synthetic scaling corpus, ~80 words/chunk, not human-reviewed",
+  "encoder": "deterministic hashing encoder, 384-dim (encode cost is a lower bound)",
+  "repeats_median_of": 3,
+  "rows": [
+    {
+      "chunks": 100,
+      "rebuild_ms_median": 16.68,
+      "save_ms_median": 2.73,
+      "load_ms_median": 5.46,
+      "load_speedup_vs_rebuild": 3.05,
+      "cache_entry_bytes": 254297,
+      "cache_second_call_source": "cache"
+    },
+    {
+      "chunks": 1000,
+      "rebuild_ms_median": 180.53,
+      "save_ms_median": 26.96,
+      "load_ms_median": 58.69,
+      "load_speedup_vs_rebuild": 3.08,
+      "cache_entry_bytes": 2542998,
+      "cache_second_call_source": "cache"
+    },
+    {
+      "chunks": 5000,
+      "rebuild_ms_median": 854.62,
+      "save_ms_median": 159.54,
+      "load_ms_median": 316.68,
+      "load_speedup_vs_rebuild": 2.7,
+      "cache_entry_bytes": 12731017,
+      "cache_second_call_source": "cache"
+    }
+  ],
+  "note": "Load includes BM25 rebuild from chunk text and fingerprint validation. Absolute times are machine/runtime specific."
+}

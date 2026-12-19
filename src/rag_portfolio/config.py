@@ -60,6 +60,8 @@ class Settings:
     calibration_file: str = "reports/public_release/abstention_calibration.json"
     generation_provider: str = "openai"
     chunking_strategy: str = "fixed_word"
+    # Opt-in on-disk index cache directory; empty (default) disables it.
+    index_cache_dir: str = ""
 
     def __post_init__(self) -> None:
         if self.chunking_strategy not in {"fixed_word", "sentence"}:
@@ -99,6 +101,7 @@ class Settings:
             ),
             generation_provider=os.getenv("RAG_GENERATION_PROVIDER", "openai").strip().lower(),
             chunking_strategy=os.getenv("RAG_CHUNKING_STRATEGY", "fixed_word").strip().lower(),
+            index_cache_dir=os.getenv("RAG_INDEX_CACHE_DIR", "").strip(),
         )
 
     def validate_generation_authorization(self, user_authorized_this_call: bool) -> None:
