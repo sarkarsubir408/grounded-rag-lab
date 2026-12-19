@@ -1,8 +1,7 @@
 # Interview Q&A prep — based only on implemented work
 
-Every answer below describes work actually in this repo (branch
-`feature/recovery-baseline-m2`, 171 tests). Say the limitation out loud —
-interviewers trust engineers who know their boundaries.
+Use these as study notes. Distinguish your own decisions and verification
+from AI-assisted implementation. The research branch passed 199 tests.
 
 ## 1. Tell me about your RAG project.
 
@@ -61,20 +60,18 @@ calibration.
 
 ## 7. Would a reranker help?
 
-Unknown until measured — that's why I built the harness first: candidate-
-pool recall ceiling vs reranked metrics, separating "never retrieved"
-from "ranked badly". Current reranker is a lexical baseline, explicitly
-not a cross-encoder. Add the cross-encoder only if headroom exists.
+At 100/20 the best possible reorder of 20 candidates added zero recall@5
+to Dense or Hybrid on six answerable validation queries. BM25 had 0.083
+headroom. A cross-encoder could still change rank order. There's too little
+evidence here to justify its cost.
 
 ## 8. How do you check citations actually support answers?
 
-Two levels today: source-ID existence (original) and a claim-level lexical
-overlap prototype for citation correctness/completeness and unsupported
-claims. I state plainly: lexical overlap is not semantic proof. Next step
-is validating against human-reviewed examples and comparing model-assisted
-verification. I also evaluated RAGAS/DeepEval and recorded the decision:
-retain custom evaluator, DeepEval pilot pending a live Windows/Ollama run
-under a frozen protocol — mock checks are not model scores.
+Production checks source IDs for integrity. In a separate draft comparison,
+lexical overlap agreed with 5 of 12 synthetic claim labels and MiniLM with
+6. Both incorrectly accepted five claims, including a changed fee. This
+illustrates the gap between similarity and factual support. DeepEval
+remains blocked before live Windows scoring.
 
 ## 9. Tell me about a bug you found.
 
@@ -99,20 +96,20 @@ fingerprint/model validation on load.
 Measure first. Persistence is opt-in already with incremental add; a
 vector DB/ANN is unjustified at six documents. Profiling showed both dense
 and BM25 scores are consumed downstream, so I didn't skip computation for
-a fake speedup. At scale: ANN index, load-vs-rebuild measurement, hash
-lockfile and a verified green CI run.
+a fake speedup. For 10,000 synthetic chunks with a hashing encoder, full warm
+cache lookup was 1.61× faster than rebuilding. That measures start-up
+work after model load. It tells us nothing about ANN search precision.
 
 ## 12. Biggest limitation / next step?
 
 Dataset size and label review. Eight validation questions cannot establish
 generalisation, and my new evidence labels are draft pending my own human
-validation — I refuse to auto-approve ground truth. Next: validate labels
-one at a time, build a human-reviewed independent collection, rerun the
-DeepEval pilot live, then merge.
+validation — I refuse to auto-approve ground truth. Next I need real passage-based labels and independent review.
+The Windows pilot needs a safe diagnosis of blocked process attempts first.
 
 ## Numbers to remember
 
-- Tests: 77 baseline → 131 at handoff → **171 passed** after audit.
+- Tests: 77 baseline → 131 at handoff → 171 after PR #1 → 194 after PR #2 audit → **199** on research.
 - Validation 100/20 K=5: dense R 1.0/MRR 1.0; hybrid 1.0/0.917; BM25 0.917/0.867.
 - Abstention thresholds (provisional): dense/hybrid 0.5587, BM25 9.107.
 - Recalibration: 9.107 → 5.014 (synthetic); skipped-answerable 0.5 → 0.

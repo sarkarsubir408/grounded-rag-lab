@@ -1,5 +1,25 @@
 # HANDOFF
 
+## Research follow-up from PR #2 audit
+
+`feature/grounding-reliability-research` builds on `7535794` and is
+separate from PR #2. 199 local passes, Ruff clean. The PR itself passed
+194 on [push](https://github.com/sarkarsubir408/grounded-rag-lab/actions/runs/50438246189)
+and [pull request](https://github.com/sarkarsubir408/grounded-rag-lab/actions/runs/50438252623).
+Check merge status on GitHub before basing further work on main.
+
+- [Offline measurements](docs/offline_research.md) found five false
+  accepts each for lexical and MiniLM claim checks on 12 synthetic drafts.
+  No adoption. At 10k hashing chunks a full warm hit was 1.61× faster.
+  Keep local caching optional and trusted. Review any old upload caches.
+- [Independent collection design](docs/independent_collection.md) awaits
+  owner review. M1 examples use placeholders and require real span labels.
+  [Windows pilot](docs/windows_pilot.md) has verified archive hashes and
+  a mock-only caller diagnostic. Blocked process attempts remain unexplained.
+  No live scores or 24-case authorisation.
+- ARCH-01 remains open. Four historical M3 originals are unavailable.
+  No reconstruction, held-out tuning, reserve use or production changes.
+
 ## PR #2 audit from a68b110
 
 Python 3.11 baseline 185 passed. After fixes 194 passed with Ruff clean.

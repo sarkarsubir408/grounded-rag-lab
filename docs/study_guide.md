@@ -1,8 +1,8 @@
-# Study guide — what improved, why, and how (18 December 2026)
+# Study guide — what improved, why, and how (19 December 2026)
 
 For Subir, to study later at your own pace. Simple language. Every section:
 **What** changed, **Why** it matters, **How** it works, **Example**.
-Branch `feature/recovery-baseline-m2`, PR #1. Tests grew **77 → 131 → 171 passed**.
+PR #1 reached 171 tests. PR #2 moved from 185 to 194. This research branch passed 199.
 The lost 146-test local checkpoint was never recovered; this branch rebuilds
 improvements on the surviving GitHub baseline (`ae5b45e`) with honest limits.
 
@@ -62,8 +62,9 @@ fixes one layer separately, so you can tell *where* a failure happened.
   from. Ranges store the same truth in far less memory.
 - **Example:** 10,000 synthetic words: 50 ranges / ~1.2 KB vs 10,000
   entries / ~80.6 KB. These are list sizes only, excluding objects and peak memory.
-- **Limit:** Sentence splitter is simple punctuation-based; no
-  retrieval-benefit claim until measured + abstention recalibrated.
+- **Measurement:** Sentence splitting improved mean validation recall@5
+  across configurations (0.921 → 0.972) but reduced Dense and Hybrid at
+  100/20 (1.000 → 0.917). Keep fixed words and matching calibration.
 
 ## M5 — Reranker evaluation harness
 
@@ -71,7 +72,8 @@ fixes one layer separately, so you can tell *where* a failure happened.
   and separates "right passage never retrieved" from "reranker ranked it
   badly". Lexical baseline reranker included.
 - **Why:** A reranker cannot fix passages that were never candidates.
-  Measure headroom before adding a cross-encoder.
+  An oracle reordering of 20 candidates gave zero recall@5 headroom for
+  Dense and Hybrid at 100/20 on six answerable validation questions.
 - **Limit:** Lexical baseline is **not** a cross-encoder; default retrieval
   unchanged.
 
@@ -95,15 +97,17 @@ fixes one layer separately, so you can tell *where* a failure happened.
   flags unsupported claims using deterministic word overlap.
 - **Why:** A citation ID existing does not prove the passage supports the
   claim.
-- **Limit:** Lexical overlap is **not semantic proof** — a baseline to
-  compare future model-assisted verification against.
+- **Measurement:** On 12 synthetic drafts lexical agreement was 5/12
+  and MiniLM 6/12. Both accepted five non-full claims. Compare D06
+  (negation) and D07 (fee) in [the results](offline_research.md).
+  Related words can convey opposite facts. Keep both in research.
 
 ## M8 — Evaluation framework decision
 
 - **What:** Decision record: retain the custom evaluator; DeepEval pilot
   pending a live run on the Windows/Ollama host; RAGAS not integrated.
 - **Why:** Adopt a framework only on frozen-protocol evidence, not hype.
-  Mock checks are not Qwen3 scores — none are claimed.
+  See the [Windows diagnostic](windows_pilot.md). There are no live scores.
 
 ## M9 — Efficiency profiling
 
@@ -129,8 +133,9 @@ fixes one layer separately, so you can tell *where* a failure happened.
 - **Why:** Rebuilding embeddings every start wastes time at scale; loading
   a mismatched index silently is worse — so load validates and rejects
   mismatches. A writer can replace both data and checksum, so use trusted files only.
-- **Limit:** No vector DB/ANN (unjustified at this scale); load-vs-rebuild
-  benefit unmeasured; not wired into Streamlit yet.
+- **Measurement:** With 10,000 synthetic hashing chunks, a warm cache hit
+  took 491.65 ms vs 792.72 ms to rebuild. The app caches only bundled
+  documents when explicitly configured. No ANN index is warranted yet.
 
 ## M12 — Engineering hardening
 
@@ -138,12 +143,12 @@ fixes one layer separately, so you can tell *where* a failure happened.
   setup docs; architecture doc; dependency pins reviewed; CI workflow
   written; final audit cleaned ruff findings in `src/` and `tests/`.
 - **Limit:** Verify the current GitHub Actions run before merging.
-  Transitive dependencies still resolve at install time.
+  CI uses 80 hash pins plus a separately hashed CPU torch wheel.
 
 ## How to study this
 
 1. Read `docs/reconciliation_2026-12-18.md` (what survived, what was lost).
 2. Read this guide milestone by milestone; open the named file each time.
-3. Run `.venv/bin/python -m pytest -q` — expect **171 passed**.
+3. Run `.venv/bin/python -m pytest -q` — expect **199 passed**.
 4. Try `docs/interview_qa.md` out loud; answers use only real work above.
-5. Your next real step: validate the draft evidence labels one at a time.
+5. Your next real step: replace placeholder examples with cited spans for owner review.

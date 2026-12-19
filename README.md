@@ -117,7 +117,8 @@ The dated JSON files directly under `reports/` contain separate validation and s
 ## Recovery and PR audit
 
 This branch rebuilds work from `ae5b45e`. The original 146-test checkout remains missing.
-On Python 3.11, the audit reproduced 131 passes at `babd5fc` and 171 after fixes.
+On Python 3.11, the audit reproduced 131 passes at `babd5fc` and 171 after PR #1 fixes.
+PR #2 grew from 185 to 194 passing tests. This research branch passed 199.
 See [HANDOFF](HANDOFF.md) for measured results, [investigations](docs/investigation_register.md)
 for remaining work and [Actions](https://github.com/sarkarsubir408/grounded-rag-lab/actions) for CI.
 
@@ -126,10 +127,10 @@ for remaining work and [Actions](https://github.com/sarkarsubir408/grounded-rag-
   matching calibration for generation. The lexical reranker is an evaluation utility.
 - Explicit passage IDs are reserved across the document. Duplicate markers are rejected.
   References to previously ambiguous PDFs require review and recalibration.
-- Required-fact examples are drafts awaiting human review. The claim evaluator
-  measures lexical overlap. The production validator checks source IDs only.
+- Required-fact examples are drafts awaiting human review. The [research comparison](docs/offline_research.md)
+  tests lexical overlap and MiniLM on synthetic drafts. The production validator checks source IDs only.
 - The optional local index uses an unsigned checksum. Load trusted files only.
-  The DeepEval pilot is still blocked before live scoring.
+  The [Windows pilot](docs/windows_pilot.md) is still blocked before live scoring.
 
 See the [study guide](docs/study_guide.md) and [interview Q&A](docs/interview_qa.md).
 
