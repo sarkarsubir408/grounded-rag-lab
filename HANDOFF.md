@@ -1,5 +1,15 @@
 # HANDOFF
 
+## PR #2 audit from a68b110
+
+Python 3.11 baseline 185 passed. After fixes 194 passed with Ruff clean.
+Both CPU torch and the remaining 80 pins installed with hashes in a fresh
+environment. Uploads bypass cache. Bundled cache keys cover provenance.
+Measurement scripts preserve historical reports and write to reports/local.
+Validation replay with FastEmbed 0.10.0 matched all 144 query rows, 96
+summary rows and 12 headroom groups within 1e-12. No decision changed.
+Review the draft labels with the owner before evidence-based tuning.
+
 ## 18 December 2026 — Persistence wiring + hash lockfile (PR #2 branch)
 
 Engineering hygiene on `feature/headroom-chunking-measurement`; defaults,
@@ -15,12 +25,10 @@ ruff clean.
   `docs/persistence_and_lockfile_2026-12-18.md`): synthetic 100/1,000/
   5,000 chunks, load 5.46/58.69/316.68 ms vs rebuild 16.68/180.53/
   854.62 ms (2.7-3.1x). Hashing encoder used — fastembed model download
-  timed out here — so speedup is a lower bound; rerun `--fastembed`
+  timed out here — no general speedup bound; rerun `--fastembed`
   where model available. Decision: keep opt-in, default in-memory.
-- M12 hash lockfile: `requirements.lock.txt`, 84 packages, Python 3.11,
-  uv-compiled with hashes from requirements.txt + ruff pin; torch and
-  nvidia-* excluded (CI installs torch CPU wheel first). CI now installs
-  `--require-hashes -r requirements.lock.txt`.
+- Original 84-pin file included GPU packages. Superseded by the hash-verified
+  CPU install above.
 - Next: M1 human evidence-label validation with owner.
 
 ## 18 December 2026 — Headroom + chunking measurement (branch `feature/headroom-chunking-measurement`)

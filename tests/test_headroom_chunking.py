@@ -85,6 +85,31 @@ def test_summarize_headroom_counts_queries_with_headroom() -> None:
     assert summary["recall@5"] == 0.75
 
 
+def test_custom_pool_and_depth_counts():
+    row = pool_headroom_case("Q", _hits(8), {"c6"}, pool_sizes=(8,))
+    assert summarize_headroom([row])["queries_with_recall_headroom_pool8"] == 1
+    with pytest.raises(ValueError):
+        pool_headroom_case("Q", _hits(8), {"c6"}, pool_sizes=())
+
+
+def test_large_k_keeps_headroom_pool_fixed():
+    docs = [SourceDocument("doc1", "Doc", (
+        TextSegment("doc1:p0001", "alpha " * 25, 1),
+    ))]
+    result = run_headroom_and_chunking(
+        docs, _validation_questions(), methods=("bm25",), strategies=("fixed_word",),
+        configurations=((1, 0),), k_values=(25,),
+    )
+    row = result["chunking_per_query"][0]
+    assert row["recall@25"] == 1
+    assert len(row["retrieved_chunk_ids_top20"]) == 20
+
+
+def test_unanswerable_only_headroom_rejected():
+    with pytest.raises(ValueError, match="answerable"):
+        run_headroom_and_chunking(_documents(), _validation_questions()[1:], methods=("bm25",))
+
+
 def _documents() -> list[SourceDocument]:
     return [
         SourceDocument(

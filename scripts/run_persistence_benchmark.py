@@ -3,28 +3,28 @@
 Synthetic scaling corpus (labelled synthetic, not a quality benchmark):
 N chunks of ~80 words each. For each N, median of repeats for
 rebuild (encode + BM25), save, and load (manifest + embeddings + BM25
-rebuild from text). Default encoder is a deterministic 384-dim hashing encoder: load, save
-and BM25 costs are real, but rebuild encode cost is far below a real
-transformer, so the measured load speedup is a conservative lower bound.
+rebuild from text). Default encoder is a deterministic 384-dim hashing encoder: its timing applies only to this workload.
 Pass --fastembed to use the optional ONNX MiniLM encoder instead
 (pip install fastembed==0.10.0, no torch; revision not pinned).
 
 Usage: python scripts/run_persistence_benchmark.py
-Writes reports/persistence_load_vs_rebuild_2026-12-18.json
+Writes a new timestamped report under reports/local/.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import statistics
 import sys
 import tempfile
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from rag_portfolio.index_cache import get_or_build_index
+from rag_portfolio.index_cache import CACHE_SOURCE_HIT, get_or_build_index
 from rag_portfolio.models import ChunkRecord
 from rag_portfolio.persistence import load_index, save_index
 from rag_portfolio.retrieval import build_index
@@ -63,7 +63,7 @@ def median_ms(fn, repeats: int = 3) -> float:
 class HashingEncoder:
     """Deterministic 384-dim hashing encoder (not a semantic model)."""
 
-    runtime = "deterministic hashing encoder, 384-dim (encode cost is a lower bound)"
+    runtime = "deterministic hashing encoder, 384-dim"
 
     def encode(self, texts, **kwargs):
         import hashlib
@@ -79,7 +79,13 @@ class HashingEncoder:
 
 
 def main() -> None:
-    if "--fastembed" in sys.argv:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fastembed", action="store_true")
+    parser.add_argument("--sizes", nargs="+", type=int, default=[100, 1000, 5000])
+    args = parser.parse_args()
+    if min(args.sizes) < 1:
+        parser.error("sizes must be positive")
+    if args.fastembed:
         from rag_portfolio.validation_run import FastEmbedEncoder
 
         encoder = FastEmbedEncoder()
@@ -89,16 +95,23 @@ def main() -> None:
         runtime = HashingEncoder.runtime
     encoder.encode(["warm up the runtime"])  # exclude model load from timings
     rows = []
-    for count in (100, 1000, 5000):
+    identity = (encoder.model_name, "unverified-onnx") if args.fastembed else ("hashing-384", "v1")
+    for count in args.sizes:
         records = synthetic_records(count)
         with tempfile.TemporaryDirectory() as tmp:
             rebuild_ms = median_ms(lambda records=records: build_index(records, encoder))
             index = build_index(records, encoder)
             entry = Path(tmp) / "entry"
-            save_ms = median_ms(lambda index=index, entry=entry: save_index(index, entry))
-            load_ms = median_ms(lambda entry=entry: load_index(entry))
-            get_or_build_index(records, encoder, tmp)
-            _, hit_source = get_or_build_index(records, encoder, tmp)
+            save_ms = median_ms(lambda index=index, entry=entry: save_index(index, entry, *identity))
+            load_ms = median_ms(lambda entry=entry: load_index(entry, *identity))
+            get_or_build_index(records, encoder, tmp, *identity)
+
+            def warm_hit(records=records):
+                _, source = get_or_build_index(records, encoder, tmp, *identity)
+                if source != CACHE_SOURCE_HIT:
+                    raise RuntimeError("expected a warm cache hit")
+
+            hit_ms = median_ms(warm_hit)
             size_bytes = sum(p.stat().st_size for p in entry.iterdir())
         rows.append(
             {
@@ -108,23 +121,29 @@ def main() -> None:
                 "load_ms_median": load_ms,
                 "load_speedup_vs_rebuild": round(rebuild_ms / load_ms, 2),
                 "cache_entry_bytes": size_bytes,
-                "cache_second_call_source": hit_source,
+                "warm_cache_hit_ms_median": hit_ms,
+                "warm_cache_speedup_vs_rebuild": round(rebuild_ms / hit_ms, 2),
+                "cache_second_call_source": CACHE_SOURCE_HIT,
             }
         )
         print(rows[-1])
     report = {
-        "date": "2026-12-18",
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "corpus": "synthetic scaling corpus, ~80 words/chunk, not human-reviewed",
         "encoder": runtime,
         "repeats_median_of": 3,
         "rows": rows,
         "note": (
             "Load includes BM25 rebuild from chunk text and fingerprint "
-            "validation. Absolute times are machine/runtime specific."
+            "validation. Warm hit also includes key and record checks. Absolute times are machine/runtime specific."
         ),
     }
-    out = PROJECT_ROOT / "reports" / "persistence_load_vs_rebuild_2026-12-18.json"
-    out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    out = PROJECT_ROOT / "reports" / "local" / f"persistence_benchmark_{stamp}.json"
+    out.parent.mkdir(exist_ok=True, parents=True)
+    with out.open("x", encoding="utf-8") as handle:
+        json.dump(report, handle, indent=2)
+        handle.write("\n")
     print(f"Wrote {out}")
 
 

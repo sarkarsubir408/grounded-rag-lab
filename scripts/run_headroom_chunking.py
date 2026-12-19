@@ -43,8 +43,12 @@ def main() -> None:
         "held_out_test_used": False,
         **result,
     }
-    out = PROJECT_ROOT / "reports/headroom_chunking_2026-12-18.json"
-    out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    out = PROJECT_ROOT / "reports" / "local" / f"headroom_chunking_{stamp}.json"
+    out.parent.mkdir(exist_ok=True, parents=True)
+    with out.open("x", encoding="utf-8") as handle:
+        json.dump(report, handle, indent=2)
+        handle.write("\n")
     print(f"Wrote {out}")
     for key, entry in result["headroom_fixed_word"].items():
         s = entry["summary"]

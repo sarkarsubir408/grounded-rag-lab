@@ -133,6 +133,8 @@ def load_index(
         )
         with embeddings_path.open("rb") as handle:
             embeddings = np.lib.format.read_array(handle, allow_pickle=False)
+            if handle.read(1):
+                raise ValueError("Unexpected trailing data in array file.")
     except (KeyError, TypeError, ValueError, OSError, EOFError, OverflowError) as exc:
         raise IndexPersistenceError(f"Saved index contents are malformed: {exc}") from exc
     if not records:

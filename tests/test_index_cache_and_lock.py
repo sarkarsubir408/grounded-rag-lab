@@ -1,14 +1,22 @@
 from __future__ import annotations
 
+import re
+import shutil
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import Mock
 
 import numpy as np
+import streamlit as st
+from streamlit.testing.v1 import AppTest
 
+from rag_portfolio import embeddings
 from rag_portfolio.config import Settings
 from rag_portfolio.index_cache import (
     CACHE_SOURCE_BUILT,
     CACHE_SOURCE_HIT,
     CACHE_SOURCE_REBUILT,
+    CACHE_SOURCE_UNAVAILABLE,
     cache_entry_name,
     get_or_build_index,
 )
@@ -107,3 +115,76 @@ def test_lockfile_covers_direct_pins_with_hashes():
     # torch/nvidia are excluded on purpose (CPU wheel installed by CI).
     assert "\ntorch==" not in lock
     assert "\nnvidia-" not in lock
+
+
+def test_cpu_lock_has_hash_for_every_pin_and_no_gpu_stack():
+    for name in ("requirements.lock.txt", "requirements.torch-cpu.txt"):
+        content = (PROJECT_ROOT / name).read_text(encoding="utf-8")
+        pins = [line for line in content.replace(chr(92) + "\n", "").splitlines()
+                if line.strip() and not line.lstrip().startswith("#")]
+        assert pins
+        for pin in pins:
+            assert re.fullmatch(r"[\w.-]+==\S+(?:\s+--hash=sha256:[a-f0-9]{64})+", pin)
+            assert not pin.lower().startswith(("cuda-", "nvidia-", "triton=="))
+
+
+def test_cache_key_covers_provenance_and_rejects_transplanted_entry(tmp_path):
+    encoder = CountingEncoder()
+    other = [replace(RECORDS[0], page_numbers=(7,)), RECORDS[1]]
+    assert cache_entry_name(other) != cache_entry_name(RECORDS)
+    get_or_build_index(other, encoder, tmp_path)
+    shutil.copytree(tmp_path / cache_entry_name(other), tmp_path / cache_entry_name(RECORDS))
+    index, source = get_or_build_index(RECORDS, encoder, tmp_path)
+    assert source == CACHE_SOURCE_REBUILT
+    assert list(index.records) == RECORDS
+
+
+def test_cache_unavailable_falls_back_without_overwriting(tmp_path):
+    entry = tmp_path / cache_entry_name(RECORDS)
+    entry.write_bytes(b"unrelated")
+    _, source = get_or_build_index(RECORDS, CountingEncoder(), tmp_path)
+    assert source == CACHE_SOURCE_UNAVAILABLE
+    assert entry.read_bytes() == b"unrelated"
+
+
+def test_cache_does_not_write_through_link(tmp_path):
+    entry = tmp_path / cache_entry_name(RECORDS)
+    entry.mkdir()
+    target = tmp_path / "other"
+    target.write_bytes(b"unrelated")
+    try:
+        (entry / "embeddings.npy").symlink_to(target)
+    except OSError:
+        import pytest
+
+        pytest.skip("Symlinks unavailable")
+    _, source = get_or_build_index(RECORDS, CountingEncoder(), tmp_path)
+    assert source == CACHE_SOURCE_UNAVAILABLE
+    assert target.read_bytes() == b"unrelated"
+
+
+def test_trailing_array_bytes_invalidate_hit(tmp_path):
+    encoder = CountingEncoder()
+    get_or_build_index(RECORDS, encoder, tmp_path)
+    with (tmp_path / cache_entry_name(RECORDS) / "embeddings.npy").open("ab") as f:
+        f.write(b"extra")
+    assert get_or_build_index(RECORDS, encoder, tmp_path)[1] == CACHE_SOURCE_REBUILT
+
+
+def test_uploaded_documents_never_reach_opt_in_disk_cache(tmp_path, monkeypatch):
+    # Isolate this fake encoder from other AppTest sessions.
+    st.cache_resource.clear()
+    monkeypatch.setattr(st, "cache_resource", lambda **kwargs: lambda fn: fn)
+    monkeypatch.setenv("RAG_INDEX_CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(embeddings, "load_embedding_model", lambda *_: CountingEncoder())
+    upload = Mock()
+    upload.name = "private.txt"
+    upload.getvalue.return_value = b"session only document"
+    monkeypatch.setattr(st, "file_uploader", lambda *a, **kw: [upload] if kw.get(
+        "accept_multiple_files") else None)
+    app = AppTest.from_file(str(PROJECT_ROOT / "streamlit_app.py"), default_timeout=10).run()
+    app.radio[0].set_value("Upload documents").run()
+    app.button[0].click().run()
+    assert not app.exception and app.success
+    assert app.session_state["rag_index"].records[0].text == "session only document"
+    assert not list(tmp_path.iterdir())

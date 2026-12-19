@@ -1,12 +1,7 @@
 # Hash-verified transitive lock for Python 3.11 (generated 18 Dec 2026).
 # Inputs: requirements.txt + ruff==0.17.8 (CI lint).
-# torch and its nvidia-* CUDA dependencies are intentionally excluded:
-# CI installs torch==2.16.0+cpu from the PyTorch CPU index first (see
-# .github/workflows/ci.yml). Regenerate with:
-#   uv pip compile --python-version 3.11 --generate-hashes \
-#     --no-emit-package torch <each nvidia-* package> \
-#     -o requirements.lock.txt requirements.txt <ruff pin file>
-# Install: python -m pip install --require-hashes -r requirements.lock.txt
+# Linux x86_64 CPU only. Install requirements.torch-cpu.txt FIRST.
+# See docs/persistence_and_lockfile_2026-12-18.md for regeneration.
 altair==6.4.0 \
     --hash=sha256:4a20a683b40e6c4ff4b23642552773bf453cb8229e21468853d906749e5e19f2 \
     --hash=sha256:629a90e78fcac23dcbefb154ce9c98343b1906be59d7542e77b2c84b5dfceb36
@@ -222,42 +217,6 @@ cloudpickle==3.1.3 \
     --hash=sha256:1654f4f18e416447210a63c5c25a135d65a292156aa5fa519dfa4baf7726dddb \
     --hash=sha256:cbe9fde14429a5db009ea05ce94e5182cf998c97b96918d50c10f73f9c2f4f33
     # via joblib
-cuda-bindings==13.5.1 \
-    --hash=sha256:004b615a69fd07eca12f3dcf8a934bbbbd77bb76c5c3b2c3b938b87e13c88676 \
-    --hash=sha256:030fa3058475592a89d39a3e1c1f266ea1fc76b23a8761ef4c12838099280f30 \
-    --hash=sha256:0b1b81306a3eda6768aa5a1b1c19c61411db4df0e6aa81541a09d76b776e35d0 \
-    --hash=sha256:1a6fe31714413025475fe73ec7713031b8ece8fb6789300ba4010f9663a64245 \
-    --hash=sha256:25aaf2c2fdd5ea901e6af1db09eb7e7b18d9829ba12ffcdbbee1f7023d75285d \
-    --hash=sha256:27865083179fc13eb02b3ce9a4c8a6f24f1e55d91365b3a7919c69e5c20f61a3 \
-    --hash=sha256:44df263b020cee2b4c74724201ad454c8b3abfb33aeb0a99a965d5e582228c89 \
-    --hash=sha256:47eb037d2f4091a35722978a0787513702cdffdcecf8646f4829331fdae029fb \
-    --hash=sha256:48f07db5c8b6181bfb6c8af29fecea42d2d854e99db86db50670f5a0874a16cd \
-    --hash=sha256:4b9d751665e4b9ab5e3a37b6499b8e0114d238456b0d111f71074b84541f468d \
-    --hash=sha256:5a3b958b521b97fd4cf86bd0f14d3529a2389b44cf68be021b0533ab142785a3 \
-    --hash=sha256:6d6e6895dbecd7d31c8a27529b83fb6898b4326d23730263f55442fb910eb560 \
-    --hash=sha256:7b30f496c90b3881c8616b9a0aca81424c4c2f52076de740072ec6c281a85db2 \
-    --hash=sha256:7d3f100fc74b05d0d9cb5ae85f6f9f59871a7eb665313f4c73aafbc88f2bb3bb \
-    --hash=sha256:8927056505dc702720e9d7af8d729cb178d1207ac81696fa2e2d2eed4bb1547b \
-    --hash=sha256:8a427799890c94b94ad919d9d752ada2228a33f939bb89314616219b07aee80d \
-    --hash=sha256:8eb2ee5a7949db8b03676aaee19f1c7a263cc75c3b7bfe95af52b4c3f5f2cc0b \
-    --hash=sha256:956b02834f51bbc18149f1b064ec494027bd30af164cbedcb2f836958ef36ddc \
-    --hash=sha256:a8098605ab84560f97087c09e6fd82be707bb5bbab50e13cb0eabbf8450a7234 \
-    --hash=sha256:b69a347ba7b5e16e8a300d1b85754f0d6990e7d71654b3ca3cbec230713ce091 \
-    --hash=sha256:cc17d3c18194558b8089fb4f548e2a7fed7c29cae3946fc0566d07f5da949560 \
-    --hash=sha256:e7275193cdbede19e8c79bffb9fb91e24d94732ed3dac5d167b4001a226c6901 \
-    --hash=sha256:e8e4ca4cffdb596470160546341b269d93447337e2301eed0fd37cb7805bc924 \
-    --hash=sha256:ea6086c34620b9f9db3c4cbefef2d8ae429b7f1b79c1f5910bb22d250d63bc13 \
-    --hash=sha256:efe96a2c6734a819ba4957468b595522f2c9bed29e367369df050a7cba6b3813 \
-    --hash=sha256:f1fd9c01994140cf2992da9f0cba3386b27e7117b9d0ae4f1136acdab14f4f14 \
-    --hash=sha256:f9cf9b8107ac00b057cba5532a8611805d87081dd1917e3df3c313f824d4dfa4 \
-    --hash=sha256:fb2dc7ec757658eaa49cabb6cc940fef6c52e896dfd1c26e13f34f389240e31b
-    # via torch
-cuda-pathfinder==1.10.0 \
-    --hash=sha256:5eaf5aa3b8c921c4e4434b5e2118409fc3251b0198cd5fa42a6e24bbfac448c3
-    # via cuda-bindings
-cuda-toolkit==13.2.2 \
-    --hash=sha256:d12edc1aad1356236a2ee10c0d794b1aff5d3e79bfeca54867c3bb8e5afd87b0
-    # via torch
 filelock==4.6.2 \
     --hash=sha256:0b1f2853ba8e2497316a5c8df19f02c2d658d3c4374a24206a5c8a0b071f874a \
     --hash=sha256:115d34506566898db8d5ff1e2a09a7a5714442ba3e85c9865bd8fa77d7ce3a05
@@ -1742,16 +1701,6 @@ transformers==5.27.1 \
     --hash=sha256:856be8089a0902c0f5e4fdeadd1b45ce214d91b1a4ade4fb7ad99d262e4e0c4f \
     --hash=sha256:fa82934c056b7cbec8f5db14b2a9ed6ea80ca9e61594f35e434ce208ed5f3ca8
     # via sentence-transformers
-triton==3.9.0 \
-    --hash=sha256:1622118a038b0c6e16fa4a0305da62c8b3c15904ee1cc4d4e65846a25969e41e \
-    --hash=sha256:5542f4328472fd827dbb1ec43873364c2894682cc3f5d1c74a643762900e243e \
-    --hash=sha256:5e52ab4e2f1d64f0ac494c9aa723697b793f81a91c4cae4c36608ca0bc4267bf \
-    --hash=sha256:8d0b97b333d919e86d06a6b3c8656c27eecaf14f74c1eb64d210234603268ba2 \
-    --hash=sha256:990d43d967bbcc90f973fc17ad9cd7352e67940f41b31d94afd53b9867a3c1a1 \
-    --hash=sha256:bac2ed42a2b7aa232aeec57c2f7b0d88b61a74a29b3bf358f4cec6b20be356f6 \
-    --hash=sha256:eab30be40d412e947f3b74b20f50e4f8e07dd11439e7ddc6bd6184cabda2be79 \
-    --hash=sha256:feaaec13578ca84301d561d034cb08b3ae293d7f0b7ab6b8ddbb2d6796363716
-    # via torch
 truststore==0.10.5 \
     --hash=sha256:30d36967ccaded5cbb38d602c433f53600036c79d502f4533a49b60a03bbefcd \
     --hash=sha256:9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c

@@ -33,10 +33,9 @@ Linux / macOS:
 
 Python 3.11 is the validated target (`requires-python >=3.11,<3.12`).
 Dependencies in `requirements.txt` are exact-pinned, and
-`requirements.lock.txt` is a hash-verified transitive lock for Python 3.11
-(84 packages; `torch`/CUDA excluded — CI installs the CPU wheel first).
-Install it with `python -m pip install --require-hashes -r
-requirements.lock.txt`. See `docs/persistence_and_lockfile_2026-12-18.md`. Invalid configuration values (unknown provider, non-positive
+Linux x86_64 Python 3.11 CI verifies a separate CPU PyTorch wheel and
+80 hashed pins including Ruff. Follow the [two-step locked install](docs/persistence_and_lockfile_2026-12-18.md#hash-lockfile-m12)
+in a clean environment. Invalid configuration values (unknown provider, non-positive
 timeout/RRF constant, malformed numbers/booleans, empty embedding or
 calibration settings) fail fast with a `ConfigurationError` naming the
 setting, instead of failing later inside a request.
@@ -71,7 +70,7 @@ Git checks out `data/corpus/*.md` with LF line endings on every platform to pres
 
     streamlit run streamlit_app.py
 
-Choose the bundled corpus or upload TXT, Markdown, and text-based PDF documents, then build the index (in-memory by default; opt-in disk cache via `RAG_INDEX_CACHE_DIR`). Retrieval works without OpenAI credentials. For uploaded documents, answer generation remains blocked until a human-reviewed validation set for that corpus is calibrated.
+Choose the bundled corpus or upload TXT, Markdown, and text-based PDF documents, then build the index (in-memory by default; bundled corpus only, opt-in disk cache in a private directory via `RAG_INDEX_CACHE_DIR`). Retrieval works without OpenAI credentials. For uploaded documents, answer generation remains blocked until a human-reviewed validation set for that corpus is calibrated.
 
 ### Enable generation
 

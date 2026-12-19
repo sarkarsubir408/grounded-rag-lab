@@ -60,7 +60,7 @@ def pool_headroom_case(
     """Per-question recall ceiling of each candidate pool vs top-K."""
     if not relevant_ids:
         raise ValueError("headroom requires at least one relevant chunk")
-    if report_k <= 0 or any(p < report_k for p in pool_sizes):
+    if report_k <= 0 or not pool_sizes or any(p < report_k for p in pool_sizes):
         raise ValueError("pool sizes must be at least report_k")
     base = retrieval_metrics(hits, relevant_ids, (report_k,))
     row: dict[str, Any] = {
@@ -104,12 +104,10 @@ def summarize_headroom(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     ]
     summary = macro_average(numeric)
     summary["answerable_queries"] = len(rows)
-    summary["queries_with_recall_headroom_pool20"] = sum(
-        1 for r in rows if r.get("pool20_recall_headroom@5", 0) > 0
-    )
-    summary["queries_with_recall_headroom_pool10"] = sum(
-        1 for r in rows if r.get("pool10_recall_headroom@5", 0) > 0
-    )
+    for key in numeric[0]:
+        if key.startswith("pool") and "_recall_headroom@" in key:
+            pool = key.split("_", 1)[0]
+            summary[f"queries_with_recall_headroom_{pool}"] = sum(r[key] > 0 for r in rows)
     return summary
 
 
@@ -141,7 +139,10 @@ def run_headroom_and_chunking(
     _check_validation(questions, k_values)
     if encoder is None and any(m != "bm25" for m in methods):
         raise ValueError("dense/hybrid methods require an encoder")
+    if not any(q["answerable"] for q in questions):
+        raise ValueError("At least one answerable validation question is required.")
     max_pool = max(POOL_SIZES)
+    search_depth = max(max_pool, max(k_values))
     headroom: dict[str, Any] = {}
     chunking_rows: list[dict[str, Any]] = []
     chunking_per_query: list[dict[str, Any]] = []
@@ -165,7 +166,7 @@ def run_headroom_and_chunking(
                 for q in questions:
                     relevant = relevant_chunks_for_question(q, records)
                     hits = _method_hits(
-                        q["question"], records, encoder, index, method, max_pool
+                        q["question"], records, encoder, index, method, search_depth
                     )
                     if not q["answerable"]:
                         continue
@@ -183,16 +184,16 @@ def run_headroom_and_chunking(
                             "question_id": q["id"],
                             "relevant_chunk_ids": sorted(relevant),
                             "retrieved_chunk_ids_top20": [
-                                h.chunk.chunk_id for h in hits
+                                h.chunk.chunk_id for h in hits[:max_pool]
                             ],
                             **metrics,
                         }
                     )
                     if strategy == "fixed_word":
                         headroom_rows.append(
-                            pool_headroom_case(q["id"], hits, relevant)
+                            pool_headroom_case(q["id"], hits[:max_pool], relevant)
                         )
-                        rerank_cases.append((q["question"], list(hits), relevant))
+                        rerank_cases.append((q["question"], list(hits[:max_pool]), relevant))
                 for k in k_values:
                     chunking_rows.append(
                         {
@@ -224,7 +225,7 @@ def run_headroom_and_chunking(
                         ),
                     }
     return {
-        "split": "validation only (C01-C08); held-out test not used",
+        "split": "validation only; held-out test not used",
         "answerable_queries": sum(1 for q in questions if q["answerable"]),
         "methods": list(methods),
         "pool_sizes": list(POOL_SIZES),

@@ -64,13 +64,12 @@ The prompt marks document contents as untrusted data and asks for abstention whe
 - Keep `.env` local; `.gitignore` excludes it.
 - Keys are never embedded in prompts, logs, source files, or review records.
 - API calls require configuration plus a visible one-call authorization; no hidden retry is configured.
-- The app index is in memory and must be rebuilt after uploads or process
-  restart. An opt-in persistence prototype (`persistence.py`, M11) can
+- App indexes default to memory. Uploaded documents bypass disk caching. An opt-in persistence prototype (`persistence.py`, M11) can
   save/load embeddings + chunk metadata as `manifest.json` +
   `embeddings.npy` (no pickle) with fingerprint and embedding
   model/revision validation, and incrementally add chunks encoding only
-  the new texts (BM25 rebuilt deterministically). It is not wired into
-  the app; default behaviour is unchanged. No vector database or ANN
+  the new texts (BM25 rebuilt deterministically). Set `RAG_INDEX_CACHE_DIR` to a trusted
+  local directory for bundled-corpus reuse. No vector database or ANN
   search is used — unjustified at the current corpus scale.
 - Configuration is validated at startup (`config.py`, M12): unknown
   generation provider, non-positive/non-finite timeout, non-positive RRF
@@ -81,4 +80,4 @@ The prompt marks document contents as untrusted data and asks for abstention whe
   RAGAS not integrated. See
   [evaluation framework comparison](evaluation_framework_comparison.md).
 - Sentence Transformers embeds uploaded content locally. For an authorized generation request that passes the retrieval gate, the question and retrieved passages go to the OpenAI Responses API or the loopback Ollama server, depending on the configured provider.
-- This project has no authentication, multi-user isolation, persistent index, observability stack, rate limiting, OCR, or production deployment hardening.
+- This project has no authentication, multi-user isolation, observability stack, rate limiting, OCR, or production deployment hardening.

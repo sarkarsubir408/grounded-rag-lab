@@ -17,13 +17,22 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tempfile
+from dataclasses import asdict
 from pathlib import Path
 
 from .embeddings import MODEL_NAME, MODEL_REVISION, TextEncoder
 from .models import ChunkRecord
-from .persistence import IndexPersistenceError, load_index, save_index
+from .persistence import (
+    EMBEDDINGS_NAME,
+    MANIFEST_NAME,
+    IndexPersistenceError,
+    load_index,
+    save_index,
+)
 from .retrieval import RetrievalIndex, build_index
 
+CACHE_SOURCE_UNAVAILABLE = "cache-unavailable"
 CACHE_SOURCE_HIT = "cache"
 CACHE_SOURCE_BUILT = "built"
 CACHE_SOURCE_REBUILT = "rebuilt-after-cache-miss"
@@ -36,22 +45,9 @@ def cache_entry_name(
 ) -> str:
     """Deterministic cache directory name for an exact chunk set + model."""
     digest = hashlib.sha256()
-    digest.update(embedding_model_name.encode())
-    digest.update(embedding_model_revision.encode())
+    digest.update(json.dumps([embedding_model_name, embedding_model_revision]).encode())
     for record in records:
-        digest.update(
-            json.dumps(
-                [
-                    record.chunk_id,
-                    record.document_id,
-                    record.chunk_index,
-                    record.text,
-                    list(record.passage_ids),
-                    list(record.page_numbers),
-                ],
-                sort_keys=True,
-            ).encode()
-        )
+        digest.update(json.dumps(asdict(record), sort_keys=True).encode())
     return digest.hexdigest()[:32]
 
 
@@ -72,16 +68,26 @@ def get_or_build_index(
     entry = Path(cache_dir) / cache_entry_name(
         records, embedding_model_name, embedding_model_revision
     )
-    if entry.is_dir():
+    files = (EMBEDDINGS_NAME, MANIFEST_NAME)
+    if entry.is_symlink() or any((entry / name).is_symlink() for name in files):
+        return build_index(records, model), CACHE_SOURCE_UNAVAILABLE
+    existed = entry.is_dir()
+    if existed:
         try:
             index = load_index(entry, embedding_model_name, embedding_model_revision)
         except IndexPersistenceError:
             index = None
-        if index is not None and list(index.records) == list(records):
+        if index is not None and index.records == tuple(records):
             return index, CACHE_SOURCE_HIT
-        rebuilt = build_index(records, model)
-        save_index(rebuilt, entry, embedding_model_name, embedding_model_revision)
-        return rebuilt, CACHE_SOURCE_REBUILT
     index = build_index(records, model)
-    save_index(index, entry, embedding_model_name, embedding_model_revision)
-    return index, CACHE_SOURCE_BUILT
+    try:
+        entry.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # Stage complete files and publish the manifest last. A mixed pair
+        # from an interrupted write fails the reader's fingerprint check.
+        with tempfile.TemporaryDirectory(dir=entry) as staging:
+            save_index(index, staging, embedding_model_name, embedding_model_revision)
+            for name in files:
+                (Path(staging) / name).replace(entry / name)
+    except OSError:
+        return index, CACHE_SOURCE_UNAVAILABLE
+    return index, CACHE_SOURCE_REBUILT if existed else CACHE_SOURCE_BUILT

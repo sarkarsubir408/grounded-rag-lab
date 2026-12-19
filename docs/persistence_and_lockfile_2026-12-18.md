@@ -10,11 +10,12 @@ hygiene increment. No default, calibration, benchmark or held-out change.
   embedding model/revision) matches **and** loaded records equal the
   requested chunks. Corrupt/mismatched entries rebuild and report
   `rebuilt-after-cache-miss`; they are never trusted silently.
-- App wiring: set `RAG_INDEX_CACHE_DIR=<local dir>` to enable. Unset
-  (default) = previous in-memory build, no disk writes.
-- Trust boundary unchanged: use only a directory you control; the
-  fingerprint detects corruption/mismatch, it is not authenticity
-  against a malicious writer.
+- Set `RAG_INDEX_CACHE_DIR` to cache the bundled corpus. Uploads always
+  stay in memory. Keys include all provenance fields. Old keys will miss.
+  Unavailable paths or linked entries fall back to memory.
+- Use a private local directory. A writer who can replace both vectors
+  and their checksum can forge a valid entry. Staging files before
+  replacement reduces accidental damage but provides no authentication.
 
 ### Load vs rebuild measurement
 
@@ -22,10 +23,8 @@ Synthetic scaling corpus (~80 words/chunk, not human-reviewed), median
 of 3, `scripts/run_persistence_benchmark.py`,
 `reports/persistence_load_vs_rebuild_2026-12-18.json`. Encoder was a
 deterministic 384-dim hashing encoder because the fastembed ONNX model
-download timed out in this environment; load/save/BM25 costs are real,
-rebuild encode cost is far below a real transformer, so the speedup is
-a conservative lower bound. Rerun with `--fastembed` where the model is
-available for transformer-realistic rebuild times.
+download timed out in the original experiment. These timings measure
+raw loads. They establish no bound on transformer or warm-hit speedup.
 
 | Chunks | Rebuild ms | Save ms | Load ms | Load speedup | Cache size |
 |---:|---:|---:|---:|---:|---:|
@@ -33,22 +32,33 @@ available for transformer-realistic rebuild times.
 | 1,000 | 180.53 | 26.96 | 58.69 | 3.08x | 2,542,998 B |
 | 5,000 | 854.62 | 159.54 | 316.68 | 2.70x | 12,731,017 B |
 
-Load includes BM25 rebuild from chunk text plus fingerprint validation,
-which dominates load time at scale; embedding encode dominates real
-rebuilds, so the practical cache benefit with MiniLM is larger than
-shown. Decision: keep opt-in; default stays in-memory (bundled corpus
-is 27 chunks, cache complexity unjustified by default).
+Raw loads include BM25 rebuild and fingerprint validation. The updated
+script measures a warm hit separately, including key and record checks,
+uses the actual benchmark encoder identity and writes a fresh JSON under
+`reports/local/`. Pass `--sizes 100 1000 5000` and optionally
+`--fastembed` with the optional ONNX model available. Keep caching opt-in.
 
 ## Hash lockfile (M12)
 
-- `requirements.lock.txt`: 84 packages, hash-verified transitive lock
-  for Python 3.11, generated with `uv pip compile --generate-hashes`
-  from `requirements.txt` + `ruff==0.17.8`.
-- `torch` and its `nvidia-*` CUDA dependencies are intentionally
-  excluded: CI installs `torch==2.16.0+cpu` from the PyTorch CPU index
-  first, avoiding multi-GB CUDA wheels. Regeneration command is in the
-  lockfile header.
-- CI now installs with `pip install --require-hashes -r
-  requirements.lock.txt`, so the lock is verified on every run.
-- Limitation: lock resolved for the CI platform (Linux x86_64,
-  Python 3.11); other platforms may need regeneration.
+CI uses a clean Linux x86_64 Python 3.11 environment. The CPU wheel
+has a separate hash pin. Installing it without dependencies lets the
+80-package lock supply its dependencies and Ruff. The earlier 84-pin
+file also included cuda-bindings, cuda-pathfinder, cuda-toolkit and triton.
+
+```sh
+python -m pip install --require-hashes --no-deps --index-url https://download.pytorch.org/whl/cpu -r requirements.torch-cpu.txt
+python -m pip install --require-hashes -r requirements.lock.txt
+python -m pip check
+python -c "import torch; assert torch.__version__ == '2.16.0+cpu' and torch.version.cuda is None"
+```
+
+For an intentional refresh, verify the Linux CPython 3.11 wheel hash
+against the official PyTorch CPU index. Generate a candidate with
+`uv pip compile` using the CPU backend, then review the diff and repeat
+the clean install, lint and tests before replacing the checked-in lock.
+
+```sh
+echo 'ruff==0.17.8' | uv pip compile requirements.txt requirements.torch-cpu.txt - --python-version 3.11 --torch-backend cpu --generate-hashes --no-emit-package torch -o candidate.lock.txt
+```
+
+Other platforms require their own resolution.

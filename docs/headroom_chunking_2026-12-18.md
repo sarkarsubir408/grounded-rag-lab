@@ -6,7 +6,8 @@ test split never used. Dense/hybrid via optional fastembed 0.10.0
 ONNX MiniLM (revision not pinned, labelled as such; Codex previously
 reproduced validation rankings with both runtimes). No default,
 calibration, or held-out change. Reproduce:
-`scripts/run_headroom_chunking.py` →
+`python scripts/run_headroom_chunking.py` writes a new timestamped file
+under `reports/local/`. Compare with the original
 `reports/headroom_chunking_2026-12-18.json`.
 
 ## 1. Reranker headroom (fixed-word chunking)
