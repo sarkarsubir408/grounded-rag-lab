@@ -1,0 +1,14 @@
+[
+  {"id":"D01","claim":"The archive opens at noon.","sources":{"S1":"The archive opens at noon."},"draft_support":"full","draft_contributors":["S1"]},
+  {"id":"D02","claim":"Patrons may borrow books for a fortnight.","sources":{"S1":"Readers can check out volumes for two weeks."},"draft_support":"full","draft_contributors":["S1"]},
+  {"id":"D03","claim":"Bicycles are prohibited indoors.","sources":{"S1":"You must leave your bike outside the building."},"draft_support":"full","draft_contributors":["S1"]},
+  {"id":"D04","claim":"The east lift serves floors one and two.","sources":{"S1":"The east lift serves floor one.","S2":"The east lift serves floor two."},"draft_support":"full","draft_contributors":["S1","S2"]},
+  {"id":"D05","claim":"The west gate shuts at six.","sources":{"S1":"The west gate closes at six.","S2":"Visitors can request a paper map."},"draft_support":"full","draft_contributors":["S1"]},
+  {"id":"D06","claim":"Weekend parking is free.","sources":{"S1":"Weekend parking is not free."},"draft_support":"contradicted","draft_contributors":[]},
+  {"id":"D07","claim":"The locker fee is 30 dollars.","sources":{"S1":"The locker fee is 10 dollars."},"draft_support":"contradicted","draft_contributors":[]},
+  {"id":"D08","claim":"The last tram leaves at noon.","sources":{"S1":"The last tram leaves at noon.","S2":"The last tram leaves at midnight."},"draft_support":"contradicted","draft_contributors":["S1"]},
+  {"id":"D09","claim":"The kiosk sells maps and accepts cash.","sources":{"S1":"The kiosk sells maps."},"draft_support":"partial","draft_contributors":["S1"]},
+  {"id":"D10","claim":"The clinic provides free vaccinations.","sources":{"S1":"The clinic provides vaccinations."},"draft_support":"partial","draft_contributors":["S1"]},
+  {"id":"D11","claim":"The museum offers guided tours.","sources":{"S1":"The museum has a cafe."},"draft_support":"unsupported","draft_contributors":[]},
+  {"id":"D12","claim":"The bus runs every ten minutes.","sources":{"S1":"Roses bloom in spring."},"draft_support":"unsupported","draft_contributors":[]}
+]

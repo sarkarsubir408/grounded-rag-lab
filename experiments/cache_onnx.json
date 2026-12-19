@@ -1,0 +1,31 @@
+{
+  "generated_at_utc": "2026-12-19T03:34:07.929060+00:00",
+  "corpus": "synthetic scaling corpus, ~80 words/chunk, not human-reviewed",
+  "encoder": "fastembed ONNX export (Qdrant/all-MiniLM-L6-v2-onnx), revision not pinned",
+  "repeats_median_of": 3,
+  "rows": [
+    {
+      "chunks": 100,
+      "rebuild_ms_median": 715.69,
+      "save_ms_median": 1.46,
+      "load_ms_median": 2.16,
+      "load_speedup_vs_rebuild": 331.34,
+      "cache_entry_bytes": 254272,
+      "warm_cache_hit_ms_median": 4.64,
+      "warm_cache_speedup_vs_rebuild": 154.24,
+      "cache_second_call_source": "cache"
+    },
+    {
+      "chunks": 500,
+      "rebuild_ms_median": 3774.98,
+      "save_ms_median": 5.72,
+      "load_ms_median": 9.82,
+      "load_speedup_vs_rebuild": 384.42,
+      "cache_entry_bytes": 1271491,
+      "warm_cache_hit_ms_median": 14.43,
+      "warm_cache_speedup_vs_rebuild": 261.61,
+      "cache_second_call_source": "cache"
+    }
+  ],
+  "note": "Load includes BM25 rebuild from chunk text and fingerprint validation. Warm hit also includes key and record checks. Absolute times are machine/runtime specific."
+}

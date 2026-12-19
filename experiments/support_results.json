@@ -1,0 +1,256 @@
+{
+  "status": "synthetic draft only, no human review",
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "cutoff": 0.5,
+  "methods": {
+    "lexical": {
+      "claims": {
+        "total": 12,
+        "agreement": 5,
+        "false_accept": 5,
+        "false_reject": 2,
+        "positive_labels": 5
+      },
+      "links": {
+        "total": 15,
+        "agreement": 10,
+        "false_accept": 3,
+        "false_reject": 2,
+        "positive_labels": 9
+      },
+      "rows": [
+        {
+          "id": "D01",
+          "scores": {
+            "S1": 1
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D02",
+          "scores": {
+            "S1": 0
+          },
+          "accepted_links": []
+        },
+        {
+          "id": "D03",
+          "scores": {
+            "S1": 0
+          },
+          "accepted_links": []
+        },
+        {
+          "id": "D04",
+          "scores": {
+            "S1": 0.6666666666666666,
+            "S2": 0.6666666666666666
+          },
+          "accepted_links": [
+            "S1",
+            "S2"
+          ]
+        },
+        {
+          "id": "D05",
+          "scores": {
+            "S1": 0.75,
+            "S2": 0
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D06",
+          "scores": {
+            "S1": 1
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D07",
+          "scores": {
+            "S1": 0.75
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D08",
+          "scores": {
+            "S1": 1,
+            "S2": 0.75
+          },
+          "accepted_links": [
+            "S1",
+            "S2"
+          ]
+        },
+        {
+          "id": "D09",
+          "scores": {
+            "S1": 0.6
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D10",
+          "scores": {
+            "S1": 0.75
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D11",
+          "scores": {
+            "S1": 0.25
+          },
+          "accepted_links": []
+        },
+        {
+          "id": "D12",
+          "scores": {
+            "S1": 0
+          },
+          "accepted_links": []
+        }
+      ]
+    },
+    "minilm": {
+      "claims": {
+        "total": 12,
+        "agreement": 6,
+        "false_accept": 5,
+        "false_reject": 1,
+        "positive_labels": 5
+      },
+      "links": {
+        "total": 15,
+        "agreement": 11,
+        "false_accept": 3,
+        "false_reject": 1,
+        "positive_labels": 9
+      },
+      "rows": [
+        {
+          "id": "D01",
+          "scores": {
+            "S1": 1
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D02",
+          "scores": {
+            "S1": 0.4185243274234045
+          },
+          "accepted_links": []
+        },
+        {
+          "id": "D03",
+          "scores": {
+            "S1": 0.5897096665328387
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D04",
+          "scores": {
+            "S1": 0.9482534098440626,
+            "S2": 0.9499938257288203
+          },
+          "accepted_links": [
+            "S1",
+            "S2"
+          ]
+        },
+        {
+          "id": "D05",
+          "scores": {
+            "S1": 0.946120092657524,
+            "S2": 0.03456267993210066
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D06",
+          "scores": {
+            "S1": 0.9469447867299974
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D07",
+          "scores": {
+            "S1": 0.9366560471182706
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D08",
+          "scores": {
+            "S1": 1.0000000000000002,
+            "S2": 0.8805699569572654
+          },
+          "accepted_links": [
+            "S1",
+            "S2"
+          ]
+        },
+        {
+          "id": "D09",
+          "scores": {
+            "S1": 0.8656210925649572
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D10",
+          "scores": {
+            "S1": 0.8528219189283277
+          },
+          "accepted_links": [
+            "S1"
+          ]
+        },
+        {
+          "id": "D11",
+          "scores": {
+            "S1": 0.4906958099921382
+          },
+          "accepted_links": []
+        },
+        {
+          "id": "D12",
+          "scores": {
+            "S1": 0.04030088399654523
+          },
+          "accepted_links": []
+        }
+      ]
+    }
+  }
+}

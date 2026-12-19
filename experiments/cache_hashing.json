@@ -1,0 +1,53 @@
+{
+  "generated_at_utc": "2026-12-19T03:33:33.968805+00:00",
+  "corpus": "synthetic scaling corpus, ~80 words/chunk, not human-reviewed",
+  "encoder": "deterministic hashing encoder, 384-dim",
+  "repeats_median_of": 3,
+  "rows": [
+    {
+      "chunks": 100,
+      "rebuild_ms_median": 7.19,
+      "save_ms_median": 2.0,
+      "load_ms_median": 2.69,
+      "load_speedup_vs_rebuild": 2.67,
+      "cache_entry_bytes": 254232,
+      "warm_cache_hit_ms_median": 3.4,
+      "warm_cache_speedup_vs_rebuild": 2.11,
+      "cache_second_call_source": "cache"
+    },
+    {
+      "chunks": 1000,
+      "rebuild_ms_median": 70.14,
+      "save_ms_median": 12.87,
+      "load_ms_median": 29.19,
+      "load_speedup_vs_rebuild": 2.4,
+      "cache_entry_bytes": 2542933,
+      "warm_cache_hit_ms_median": 33.29,
+      "warm_cache_speedup_vs_rebuild": 2.11,
+      "cache_second_call_source": "cache"
+    },
+    {
+      "chunks": 5000,
+      "rebuild_ms_median": 353.94,
+      "save_ms_median": 122.29,
+      "load_ms_median": 166.46,
+      "load_speedup_vs_rebuild": 2.13,
+      "cache_entry_bytes": 12730952,
+      "warm_cache_hit_ms_median": 215.51,
+      "warm_cache_speedup_vs_rebuild": 1.64,
+      "cache_second_call_source": "cache"
+    },
+    {
+      "chunks": 10000,
+      "rebuild_ms_median": 792.72,
+      "save_ms_median": 154.66,
+      "load_ms_median": 406.67,
+      "load_speedup_vs_rebuild": 1.95,
+      "cache_entry_bytes": 25465934,
+      "warm_cache_hit_ms_median": 491.65,
+      "warm_cache_speedup_vs_rebuild": 1.61,
+      "cache_second_call_source": "cache"
+    }
+  ],
+  "note": "Load includes BM25 rebuild from chunk text and fingerprint validation. Warm hit also includes key and record checks. Absolute times are machine/runtime specific."
+}
